@@ -2,6 +2,8 @@ import { ApiError, requireUser } from "@/server/auth";
 import { handle } from "@/server/http";
 import { listLibrary, uploadDoc, uploadMeta } from "@/server/library";
 import { MAX_FILE_BYTES } from "@/server/librarylogic";
+import { usesLocalStorage } from "@/server/storage";
+import { LIBRARY_FILE_BYTES } from "@/lib/library-limits";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -15,7 +17,7 @@ export const GET = (req: Request) => handle(async () => {
 export const POST = (req: Request) => handle(async () => {
   const u = await requireUser();
   const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MAX_FILE_BYTES + 200_000) throw new ApiError(413, "Fayl juda katta.");
+  if (declared > (usesLocalStorage() ? LIBRARY_FILE_BYTES : MAX_FILE_BYTES) + 200_000) throw new ApiError(413, "Fayl juda katta.");
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!form || !(file instanceof File)) throw new ApiError(400, "Fayl tanlanmagan.");

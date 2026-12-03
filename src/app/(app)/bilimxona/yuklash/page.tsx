@@ -11,7 +11,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/form";
 import { useToast } from "@/components/ui/toast";
 
-const MAX = 5 * 1024 * 1024;
+import { LIBRARY_FILE_BYTES as MAX } from "@/lib/library-limits";
+import { uploadLibraryFile } from "@/lib/library-upload-client";
 const OK = /\.(pdf|docx|txt)$/i;
 
 export default function Page() {
@@ -20,7 +21,8 @@ export default function Page() {
   const [file, setFile] = React.useState<File | null>(null);
   const [f, setF] = React.useState({ title: "", subject: "", tags: "" });
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState("");
-  const [done, setDone] = React.useState<{ indexed: boolean } | null>(null);
+  const [done, setDone] = React.useState<{ indexed: boolean; duplicate?: boolean } | null>(null);
+  const [progress, setProgress] = React.useState(-1);
   const storageOk = state.data?.storage.configured ?? true;
 
   const pick = (x: File | null) => {
@@ -33,19 +35,18 @@ export default function Page() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); if (!file) return;
     setBusy(true); setErr("");
-    const fd = new FormData(); fd.append("file", file); fd.append("title", f.title); fd.append("subject", f.subject); fd.append("tags", f.tags);
+    setProgress(-1); setDone(null);
     try {
-      const r = await fetch("/api/library", { method: "POST", body: fd });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) setErr(r.status === 401 ? "Yuklash uchun avval tizimga kiring." : d.error ?? "Yuklab bo'lmadi.");
-      else { setDone({ indexed: d.indexed }); toast("success", "Fayl yuklandi."); setFile(null); setF({ title: "", subject: "", tags: "" }); }
-    } catch { setErr("Server bilan aloqa yo'q. Qayta urinib ko'ring."); }
+      const doc = await uploadLibraryFile(file, f, setProgress);
+      setDone(doc); toast("success", doc.duplicate ? "Fayl kutubxonangizda mavjud." : "Fayl yuklandi.");
+      setFile(null); setF({ title: "", subject: "", tags: "" });
+    } catch (e) { setErr(e instanceof TypeError ? "Aloqa uzildi. Davom ettirish uchun Yuklash tugmasini bosing." : e instanceof Error ? e.message : "Yuklash amalga oshmadi."); }
     setBusy(false);
   };
 
   return (
     <>
-      <PageHeader module={modules[5]} title="Fayl yuklash" description="PDF, DOCX yoki TXT, 5 MB gacha. Fayl avval faqat sizga ko'rinadi" />
+      <PageHeader module={modules[5]} title="Fayl yuklash" description="PDF, DOCX yoki TXT. Bitta fayl 50 MB gacha, shaxsiy kutubxona jami 100 MB gacha." />
       {!storageOk && <p className="mb-4 max-w-2xl rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm">Fayl saqlash xizmati ulanmagan, shuning uchun yuklash hozircha o'chirilgan. Administrator «Sozlamalar → Ulanishlar» bo'limida kerakli sozlamani ko'radi.</p>}
       <Card className="max-w-2xl"><CardContent>
         <form onSubmit={submit} className="space-y-4">
@@ -60,7 +61,8 @@ export default function Page() {
             <Field label="Teglar (vergul bilan)"><Input value={f.tags} maxLength={200} placeholder="baholash, metodika" onChange={(e) => setF({ ...f, tags: e.target.value })} /></Field>
           </div>
           {err && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{err}</p>}
-          {done && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm">Yuklandi. {done.indexed ? "Matn indekslandi: endi hujjat bilan suhbatlashish mumkin." : "Bu fayl turi hozircha indekslanmaydi (faqat saqlandi)."} <Link href="/bilimxona" className="font-semibold underline">Kutubxonaga o'tish</Link></p>}
+          {busy && <p role="status">{progress < 0 ? "Fayl tekshirilmoqda…" : progress === 100 ? "Yuklandi. Kutubxonaga saqlanmoqda…" : `Yuklanmoqda: ${progress}%`}</p>}
+          {done && <p role="status" className="rounded-xl bg-success/10 p-3 text-sm">{done.duplicate ? "Bu fayl kutubxonangizda mavjud." : "Fayl saqlandi."} {done.indexed && "Hujjat bilan suhbatlashish mumkin."} <Link href="/bilimxona" className="font-semibold underline">Kutubxonaga o'tish</Link></p>}
           <Button type="submit" loading={busy} disabled={!file || !storageOk}><Upload className="h-4 w-4" />Yuklash</Button>
         </form>
       </CardContent></Card>

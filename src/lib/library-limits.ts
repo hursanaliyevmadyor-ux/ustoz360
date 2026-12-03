@@ -1,0 +1,2 @@
+export const LIBRARY_FILE_BYTES = 50 * 1024 * 1024;
+export const LIBRARY_MULTIPART_BYTES = 5 * 1024 * 1024;

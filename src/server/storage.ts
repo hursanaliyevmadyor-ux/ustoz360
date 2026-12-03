@@ -1,11 +1,13 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { ApiError } from "./auth";
+import { LIBRARY_FILE_BYTES } from "../lib/library-limits";
+import { KIND_MIME } from "./librarylogic";
 
 /**
  * Fayl saqlash xizmati (BILIMXONA). Hozirgi amalga oshirish: Supabase Storage (REST), shaxsiy (private) bucket.
  * Kerakli muhit o'zgaruvchilari: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (faqat serverda; brauzerga hech qachon berilmaydi).
- * Fayllar brauzerdan to'g'ridan-to'g'ri emas, faqat server orqali yuklanadi va qisqa muddatli imzolangan havola bilan beriladi.
+ * Brauzer faqat shaxsiy vaqtinchalik obyekt uchun imzo oladi.
  */
 export interface StorageService {
   configured(): boolean;
@@ -55,11 +57,43 @@ const supabase: StorageService = {
   },
 };
 
+const inboxBucket = () => bucket() + "-incoming";
+const inboxPath = (userId: string) => `u/${userId}/upload`;
+export async function beginLibraryTransfer(userId: string) {
+  if (localDir()) return { local: true as const };
+  if (!supabase.configured()) throw new ApiError(503, "Saqlash xizmati ulanmagan.");
+  const name = inboxBucket();
+  let info = await fetch(`${base()}/storage/v1/bucket/${name}`, { headers: headers(), cache: "no-store" });
+  if (!info.ok) {
+    await fetch(`${base()}/storage/v1/bucket`, { method: "POST", headers: headers({ "content-type": "application/json" }), body: JSON.stringify({ id: name, name, public: false, file_size_limit: LIBRARY_FILE_BYTES, allowed_mime_types: Object.values(KIND_MIME) }) });
+    info = await fetch(`${base()}/storage/v1/bucket/${name}`, { headers: headers(), cache: "no-store" });
+  }
+  if (!info.ok) throw fail("yuklash papkasi", info.status);
+  const config = await info.json();
+  const expectedTypes = Object.values(KIND_MIME).sort().join(",");
+  if (config.public !== false || Number(config.file_size_limit) !== LIBRARY_FILE_BYTES || config.allowed_mime_types?.sort().join(",") !== expectedTypes) throw new ApiError(503, "Vaqtinchalik papkaning turi, hajmi yoki maxfiylik sozlamasi mos emas.");
+  const path = inboxPath(userId);
+  const res = await fetch(`${base()}/storage/v1/object/upload/sign/${name}/${enc(path)}`, { method: "POST", headers: headers({ "content-type": "application/json", "x-upsert": "true" }), body: "{}" });
+  if (!res.ok) throw fail("imzo", res.status);
+  const { url } = await res.json();
+  const token = new URL(url, base()).searchParams.get("token");
+  if (!token) throw fail("imzo", 0);
+  return { local: false as const, token, bucket: name, path, endpoint: base() + "/storage/v1/upload/resumable/sign" };
+}
+
+/** Claim a private, size-limited upload before validating its immutable bytes. */
+export async function claimLibraryTransfer(userId: string, destination: string) {
+  await ensureBucket();
+  const res = await fetch(`${base()}/storage/v1/object/move`, { method: "POST", headers: headers({ "content-type": "application/json" }), body: JSON.stringify({ bucketId: inboxBucket(), sourceKey: inboxPath(userId), destinationBucket: bucket(), destinationKey: destination }) });
+  if (!res.ok) throw new ApiError(409, "Yuklangan fayl topilmadi. Faylni qayta tanlang.", "restart_upload");
+}
+
 /**
  * Faqat mahalliy ishlab chiqish va E2E uchun: STORAGE_LOCAL_DIR berilsa, fayllar diskda saqlanadi (Supabase kerak emas).
  * Production'da (NODE_ENV=production) hech qachon yoqilmaydi.
  */
 const localDir = () => (process.env.NODE_ENV !== "production" ? process.env.STORAGE_LOCAL_DIR || undefined : undefined);
+export const usesLocalStorage = () => Boolean(localDir());
 const localPath = (p: string) => {
   const root = resolve(localDir()!);
   const full = resolve(root, ...p.split("/"));

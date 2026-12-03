@@ -19,7 +19,8 @@ describe("fayl tekshiruvi", () => {
   it("kengaytma va haqiqiy tarkib mos bo'lishi shart", () => {
     expect(detectKind("a.pdf", enc("%PDF-1.7 ...")).ok).toBe(true);
     expect(detectKind("a.pdf", enc("<html>")).ok).toBe(false);
-    expect(detectKind("a.docx", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1])).ok).toBe(true);
+    expect(detectKind("a.docx", new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1])).ok).toBe(false);
+    expect(detectKind("a.docx", makeDocx("<w:document/>")).ok).toBe(true);
     expect(detectKind("a.docx", enc("matn")).ok).toBe(false);
     expect(detectKind("a.txt", enc("Salom, dunyo")).ok).toBe(true);
   });
@@ -103,7 +104,8 @@ const h = vi.hoisted(() => {
       findMany: vi.fn(async ({ where }: { where: { docId: string } }) => s.chunks.filter((c) => c.docId === where.docId)),
     },
   };
-  return { s, db };
+  const transactional = { ...db, $queryRaw: vi.fn(), $transaction: (work: (client: typeof db) => Promise<unknown>) => work(transactional) };
+  return { s, db: transactional };
 });
 vi.mock("./db", () => ({ db: h.db }));
 vi.mock("./audit", () => ({ audit: vi.fn(async () => {}) }));
@@ -122,6 +124,13 @@ const meta = uploadMeta.parse({ title: "Konspekt", tags: "Baholash, Metodika" })
 beforeEach(() => { h.s.docs = []; h.s.chunks = []; h.s.seq = 0; h.s.failCreate = false; puts.length = 0; removed.length = 0; setStorage(mem(true)); });
 
 describe("yuklash xizmati", () => {
+  it("bir xil matn boshqa nom bilan yuklanganda nusxa yaratmaydi", async () => {
+    const bytes = enc("Konspekt");
+    await uploadDoc(user, { name: "bir.txt", bytes }, meta);
+    const repeat = await uploadDoc(user, { name: "ikki.txt", bytes }, meta);
+    expect(repeat.duplicate).toBe(true);
+    expect(h.s.docs).toHaveLength(1);
+  });
   it("saqlash xizmati ulanmagan bo'lsa 503 (storage_unconfigured), hech narsa yozilmaydi", async () => {
     setStorage(mem(false));
     await expect(uploadDoc(user, { name: "a.txt", bytes: enc("Salom") }, meta)).rejects.toMatchObject({ status: 503, code: "storage_unconfigured" });
@@ -154,22 +163,22 @@ describe("yuklash xizmati", () => {
 describe("hujjat bo'yicha savol", () => {
   it("indekslanmagan hujjatga savol berib bo'lmaydi", async () => {
     await uploadDoc(user, { name: "kitob.pdf", bytes: enc("%PDF-1.7") }, meta);
-    await expect(askDoc(user, "d1", "Nima haqida?")).rejects.toMatchObject({ status: 409, code: "not_indexed" });
+    await expect(askDoc(user, String(h.s.docs[0].id), "Nima haqida?")).rejects.toMatchObject({ status: 409, code: "not_indexed" });
   });
   it("AI ulanmagan bo'lsa javob to'qilmaydi: faqat topilgan manba parchalar", async () => {
     await uploadDoc(user, { name: "k.txt", bytes: enc("Formativ baholash qayta aloqa beradi.\n\nSummativ baholash yakuniy natijani qayd etadi.") }, meta);
-    const r = await askDoc(user, "d1", "Formativ baholash nima?");
+    const r = await askDoc(user, String(h.s.docs[0].id), "Formativ baholash nima?");
     expect(r.answer).toBeNull(); expect(r.grounded).toBe(false);
     expect(r.sources[0].text).toContain("Formativ");
     expect(r.note).toMatch(/AI ulanmagan/);
   });
   it("mos joy topilmasa 'topilmadi' deyiladi", async () => {
     await uploadDoc(user, { name: "k.txt", bytes: enc("Formativ baholash qayta aloqa beradi.") }, meta);
-    const r = await askDoc(user, "d1", "Kvant mexanikasi nima?");
+    const r = await askDoc(user, String(h.s.docs[0].id), "Kvant mexanikasi nima?");
     expect(r.sources).toEqual([]); expect(r.note).toMatch(/topilmadi/);
   });
   it("boshqa foydalanuvchining shaxsiy hujjatiga kirib bo'lmaydi", async () => {
     await uploadDoc(user, { name: "k.txt", bytes: enc("Maxfiy matn") }, meta);
-    await expect(askDoc({ id: "u2", roles: [{ role: "TEACHER" }] }, "d1", "Maxfiy?")).rejects.toMatchObject({ status: 404 });
+    await expect(askDoc({ id: "u2", roles: [{ role: "TEACHER" }] }, String(h.s.docs[0].id), "Maxfiy?")).rejects.toMatchObject({ status: 404 });
   });
 });
