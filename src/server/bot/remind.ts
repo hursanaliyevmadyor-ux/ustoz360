@@ -17,6 +17,7 @@ export function reminderText(d: Digest, now = new Date()): string | null {
   const soon = d.seminars.filter((s) => { const t = new Date(s.startsAt).getTime() - now.getTime(); return t > 0 && t <= SEMINAR_WINDOW_MS; });
   for (const s of soon) lines.push(`📅 <b>Seminar:</b> ${esc(clip(s.title, 60))}, ${fmtWhen(s.startsAt)}`);
   if (d.dueErrors) lines.push(`🔁 Takrorlash vaqti kelgan xatolar: <b>${d.dueErrors}</b> ta`);
+  if (d.pendingClassTasks) lines.push(`📋 Sinf topshiriqlarida ${d.pendingClassTasks} ta javob kutilmoqda.`);
   if (d.resume) lines.push(`▶️ Tugallanmagan mashq: ${d.resume.answered}/${d.resume.total}`);
   if (d.daysLeft !== null && COUNTDOWN.has(d.daysLeft)) lines.push(`🎯 Imtihongacha <b>${d.daysLeft}</b> kun qoldi`);
   if (!lines.length) return null;

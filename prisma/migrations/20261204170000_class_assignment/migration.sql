@@ -1,0 +1,16 @@
+CREATE TABLE "ClassAssignment" (
+  "id" TEXT PRIMARY KEY,
+  "assessmentId" TEXT NOT NULL UNIQUE REFERENCES "Assessment"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "questions" JSONB NOT NULL,
+  "expiresAt" TIMESTAMP(3) NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE "ClassAssignmentInvite" (
+  "id" TEXT PRIMARY KEY,
+  "assignmentId" TEXT NOT NULL REFERENCES "ClassAssignment"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "studentId" TEXT NOT NULL REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+  "submittedAt" TIMESTAMP(3),
+  UNIQUE ("assignmentId","studentId")
+);
+ALTER TABLE "ClassAssignment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "ClassAssignmentInvite" ENABLE ROW LEVEL SECURITY;

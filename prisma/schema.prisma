@@ -774,6 +774,7 @@ model Student {
   alias     String
   createdAt DateTime          @default(now())
   scores    AssessmentScore[]
+  assignmentInvites ClassAssignmentInvite[]
   @@unique([classId, alias])
 }
 
@@ -789,6 +790,7 @@ model Assessment {
   date      DateTime          @db.Date
   createdAt DateTime          @default(now())
   scores    AssessmentScore[]
+  assignment ClassAssignment?
   @@index([classId, date])
 }
 
@@ -800,6 +802,26 @@ model AssessmentScore {
   student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
   score        Float
   @@unique([assessmentId, studentId])
+}
+
+model ClassAssignment {
+  id String @id @default(cuid())
+  assessmentId String @unique
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  questions Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  invites ClassAssignmentInvite[]
+}
+
+model ClassAssignmentInvite {
+  id String @id @default(cuid())
+  assignmentId String
+  assignment ClassAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId String
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submittedAt DateTime?
+  @@unique([assignmentId, studentId])
 }
 
 // ---------- USTOZ MARKET ----------

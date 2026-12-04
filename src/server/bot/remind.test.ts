@@ -13,7 +13,7 @@ import { reminderText, runReminders } from "./remind";
 import type { Digest } from "./digest";
 
 const NOW = new Date("2026-11-05T03:00:00Z"); // Toshkentda 08:00
-const base = (o: Partial<Digest> = {}): Digest => ({ today: "2026-11-05", tomorrow: "2026-11-06", plan: [], planFuture: 0, dueErrors: 0, resume: null, seminars: [], daysLeft: null, targetExam: null, planName: "FREE", announcements: [], ...o });
+const base = (o: Partial<Digest> = {}): Digest => ({ today: "2026-11-05", tomorrow: "2026-11-06", plan: [], planFuture: 0, dueErrors: 0, resume: null, seminars: [], daysLeft: null, targetExam: null, planName: "FREE", announcements: [], pendingClassTasks: 0, ...o });
 
 describe("eslatma matni", () => {
   it("aytadigan gap bo'lmasa xabar yo'q (spam yo'q)", () => {

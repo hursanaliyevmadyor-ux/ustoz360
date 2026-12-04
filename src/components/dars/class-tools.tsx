@@ -10,6 +10,7 @@ import { REACTIONS } from "@/lib/reactions";
 import { FILE_ACCEPT, FILE_LABEL, fmtSize, type PollFile } from "@/lib/poll-file";
 import { preparePollFile, type PreparedFile } from "@/lib/poll-file-client";
 import type { ClassApi } from "./use-class";
+import { LivePollSave } from "@/components/sinf/live-poll-save";
 import type { ClassState } from "@/lib/class-tools";
 
 function beep() {
@@ -368,6 +369,7 @@ function PollPanel({ api, counts, voters }: { api: ClassApi; counts: number[]; v
         {poll.file && <PollFileView file={poll.file} url={api.fileUrl(poll.file)} />}
         <Bars labels={poll.opts} counts={counts} correct={poll.correct} total={total} />
         <p className="text-xs text-muted-foreground">Javob berdi: {voters}. {poll.open ? "Ovoz berish ochiq." : poll.show ? "Natija o'quvchilarga ko'rsatilgan." : "Ovoz berish yopilgan."}</p>
+        {!poll.open&&poll.correct!==null&&<LivePollSave key={poll.id} title={poll.q} pollId={poll.id} results={api.pollResults}/>}
         <div className="flex flex-wrap gap-2">
           {poll.open && <Button onClick={host.closePoll}><Square className="h-4 w-4" aria-hidden />Ovozni yopish</Button>}
           {!poll.show ? <Button variant={poll.open ? "outline" : "primary"} onClick={() => host.showPoll(true)}>Natijani ko&apos;rsatish</Button> : <Button variant="outline" onClick={() => host.showPoll(false)}>Natijani yashirish</Button>}

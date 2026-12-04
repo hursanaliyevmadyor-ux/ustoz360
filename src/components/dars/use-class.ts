@@ -260,6 +260,7 @@ export function useClassTools(engine: VEngine, session: VSession | null, people:
   const present = new Set(people.map((p) => p.identity));
   const poll = cls.poll;
   const counts = poll ? pollCounts(poll.opts.length, votes.current, present) : [];
+  const pollResults = isHost && poll && !poll.open && poll.correct !== null ? people.filter(p=>!p.host && votes.current.has(p.identity)).map(p=>({identity:p.identity,name:p.name,score:Number(votes.current.get(p.identity)===poll.correct)})) : [];
   const pulseCounts: [number, number, number] = [0, 0, 0];
   for (const [who, v] of pulses.current) if (present.has(who)) pulseCounts[v]++;
   void tick;
@@ -277,7 +278,7 @@ export function useClassTools(engine: VEngine, session: VSession | null, people:
         publish({ ...clsRef.current, stars: next });
       },
       setNote: (note: string) => publish({ ...clsRef.current, note: note.replace(/\s+/g, " ").trim().slice(0, 160) }), setDrawer, startPoll, closePoll, showPoll, clearPoll, startPulse, stopPulse, startTimer, stopTimer, pickStudent, clearPick, addMat, removeMat },
-    counts, voters: poll ? [...votes.current.keys()].filter((id) => present.has(id)).length : 0, pulseCounts, pulseVoters: pulseCounts[0] + pulseCounts[1] + pulseCounts[2],
+    counts, pollResults, voters: poll ? [...votes.current.keys()].filter((id) => present.has(id)).length : 0, pulseCounts, pulseVoters: pulseCounts[0] + pulseCounts[1] + pulseCounts[2],
     attendance: [...seen.current.values()].sort((a, b) => a.first - b.first).map((s) => ({ ...s, stars: cls.stars[s.identity] ?? 0 })),
     guest: { vote, sendPulse, myVote: poll && myVote?.poll === poll.id ? myVote.o : null, myPulse: cls.pulse && myPulse?.id === cls.pulse.id ? myPulse.v : null },
   };

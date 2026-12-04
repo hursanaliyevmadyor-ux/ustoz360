@@ -31,6 +31,7 @@ export async function digest(userId: string, now = new Date()) {
     targetExam: profile?.targetExam ?? null,
     planName: ent?.planName ?? "FREE",
     announcements: visibleAnnouncements(ann.items, today).slice(0, 2),
+    pendingClassTasks: await db.classAssignmentInvite.count({where:{submittedAt:null,assignment:{expiresAt:{gt:now},assessment:{classroom:{userId}}}}}).catch(()=>0),
   };
 }
 

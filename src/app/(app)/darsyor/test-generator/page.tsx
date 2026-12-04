@@ -123,6 +123,7 @@ export default function Page() {
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" loading={busy === "save"} disabled={!items.length} onClick={() => save("DRAFT")}>Qoralama</Button>
               <Button size="sm" loading={busy === "save"} disabled={!items.length} onClick={() => save("SAVED")}><Save className="h-4 w-4" />Saqlash</Button>
+              {ctx.classId&&docId&&!dirty&&approved>0&&<Button size="sm" variant="outline" onClick={async()=>{const r=await api(`/api/sinf/${ctx.classId}/assignments`,"POST",{docId});if(!r.ok){toast("error",r.error);return;}window.location.assign(`/sinf/tahlil?classId=${ctx.classId}&view=topshiriqlar`);}}>Sinfga topshiriq berish</Button>}
               <Button size="sm" variant="outline" disabled={!approved} onClick={() => printSheet("student")}><Printer className="h-4 w-4" />O'quvchi varag'i</Button>
               <Button size="sm" variant="outline" disabled={!approved} onClick={() => printSheet("teacher")}><Printer className="h-4 w-4" />O'qituvchi kaliti</Button>
             </div></CardContent></Card>

@@ -15,9 +15,11 @@ import { EmptyState, Skeleton } from "@/components/ui/states";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { ClassDialog } from "@/components/sinf/class-dialog";
+import { Assignments } from "@/components/sinf/assignments";
+import { ReportPanel } from "@/components/sinf/report-panel";
 import type { listClasses } from "@/server/sinf";
 
-const VIEWS = ["natijalar", "tahlil", "taqqoslash", "oquvchilar"] as const;
+const VIEWS = ["natijalar", "tahlil", "taqqoslash", "oquvchilar", "topshiriqlar"] as const;
 
 function Inner() {
   const router = useRouter(); const sp = useSearchParams(); const toast = useToast();
@@ -47,15 +49,17 @@ function Inner() {
           <div className="flex flex-wrap items-center gap-3">
             <Select className="w-64" value={classId ?? ""} onChange={(e) => go({ classId: e.target.value })} aria-label="Sinf">{c.classes.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.subject}</option>)}</Select>
             <Button variant="outline" size="sm" onClick={() => setEdit(true)} disabled={!detail.data}><Pencil className="h-4 w-4" />Sinfni tahrirlash</Button>
+            {detail.data&&<ReportPanel d={detail.data}/>}
             <Button variant="ghost" size="sm" onClick={remove} disabled={!detail.data}><Trash2 className="h-4 w-4 text-danger" />O'chirish</Button>
           </div>
           <QueryView q={detail} skeleton={<Skeleton className="h-64 w-full" />}>{(d) => (
             <Tabs value={view} onValueChange={(v) => go({ view: v })}>
-              <TabsList className="flex-wrap"><TabsTrigger value="natijalar">Natijalar</TabsTrigger><TabsTrigger value="tahlil">Tahlil</TabsTrigger><TabsTrigger value="taqqoslash">Oldin / keyin</TabsTrigger><TabsTrigger value="oquvchilar">O'quvchilar</TabsTrigger></TabsList>
+              <TabsList className="flex-wrap"><TabsTrigger value="natijalar">Natijalar</TabsTrigger><TabsTrigger value="tahlil">Tahlil</TabsTrigger><TabsTrigger value="taqqoslash">Oldin / keyin</TabsTrigger><TabsTrigger value="oquvchilar">O'quvchilar</TabsTrigger><TabsTrigger value="topshiriqlar">Topshiriqlar</TabsTrigger></TabsList>
               <TabsContent value="natijalar"><ResultsPanel d={d} q={detail} /></TabsContent>
               <TabsContent value="tahlil"><AnalysisPanel d={d} /></TabsContent>
               <TabsContent value="taqqoslash"><ComparePanel d={d} /></TabsContent>
               <TabsContent value="oquvchilar"><StudentsPanel d={d} q={detail} /></TabsContent>
+              <TabsContent value="topshiriqlar"><Assignments classId={d.id}/></TabsContent>
             </Tabs>)}</QueryView>
           {edit && detail.data && <ClassDialog id={detail.data.id} initial={{ name: detail.data.name, subject: detail.data.subject, grade: detail.data.grade }} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); detail.reload(); classes.reload(); }} />}
         </div>)}</QueryView>

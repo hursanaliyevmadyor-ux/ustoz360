@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/states";
 import { Progress } from "@/components/ui/progress";
 import { Table, Td, Th } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
+import { SpreadsheetImport } from "./spreadsheet-import";
 
 export type Detail = Awaited<ReturnType<typeof classDetail>>;
 type Q = Query<Detail>;
@@ -54,6 +55,7 @@ export function StudentsPanel({ d, q }: { d: Detail; q: Q }) {
                 <Button variant="ghost" size="icon" aria-label={`${s.alias}: o'chirish`} onClick={() => remove(s.id, s.alias)}><Trash2 className="h-4 w-4 text-danger" /></Button></span></li>))}</ul>)}
       </CardContent></Card>
       <Card><CardHeader><CardTitle>Taxallus qo'shish</CardTitle></CardHeader><CardContent>
+        <SpreadsheetImport classId={d.id} onSaved={()=>q.reload()}/>
         <form onSubmit={add} className="space-y-3">
           <Field label="Taxalluslar" hint="Har qatorda bittadan yoki vergul bilan. Ism-familiya, telefon yoki email yozmang: O-1, O-2 yoki Oybek kabi qisqa taxallus."><Textarea className="min-h-32" value={text} onChange={(e) => setText(e.target.value)} placeholder={"O-1\nO-2\nO-3"} /></Field>
           <Button type="submit" loading={busy}><UserPlus className="h-4 w-4" />Qo'shish</Button>
@@ -146,6 +148,7 @@ function ScoresDialog({ d, a, onClose, onSaved }: { d: Detail; a: Detail["assess
   return (
     <Dialog open onOpenChange={(x) => { if (!x) onClose(); }}>
       <DialogContent title={a.title} description={`${a.topic} · eng yuqori ball ${a.maxScore}. Bo'sh qoldirsangiz natija yo'q hisoblanadi.`} className="max-h-[90vh] overflow-y-auto">
+        <SpreadsheetImport classId={d.id} assessmentId={a.id} onSaved={onSaved}/>
         <form onSubmit={submit} className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2">{d.students.map((s) => (
             <label key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-1.5 text-sm font-semibold">{s.alias}
@@ -175,6 +178,7 @@ export function AnalysisPanel({ d }: { d: Detail }) {
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><span className="font-semibold">{t.topic}{t.lowData && <Badge className="ml-2" variant="amber">Natija kam ({t.n})</Badge>}</span><b>{t.avg === null ? "—" : `${t.avg}%`}</b></div>
               {t.avg !== null && <Progress value={t.avg} barClass={t.level ? LEVEL_BAR[t.level] : undefined} className="mt-1" label={`${t.topic} o'zlashtirish`} />}
               {t.level === "weak" && <Button asChild size="sm" variant="outline" className="mt-2"><Link href={ctx(t.topic)}><Wand2 className="h-4 w-4" />DARSYOR'da topshiriq yaratish</Link></Button>}
+              {t.level === "weak" && !t.lowData && <Button asChild size="sm" variant="outline" className="mt-2 ml-1"><Link href={`/bilimxona?q=${encodeURIComponent(t.topic)}`}>Mos materiallar</Link></Button>}
             </div>))}
           <p className="text-xs text-muted-foreground">Mavzu bahosi shu mavzudagi eng so'nggi baholashdan olinadi. 60% dan past — qiyin, 80% va undan yuqori — yaxshi o'zlashtirilgan.</p>
         </CardContent></Card>

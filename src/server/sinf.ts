@@ -83,8 +83,9 @@ export async function removeStudent(userId: string, classId: string, sid: string
 export async function saveAssessment(userId: string, classId: string, i: { title: string; topic: string; kind: string; maxScore: number; date: string }, id?: string) {
   await ownClass(userId, classId);
   if (id) {
-    const cur = await db.assessment.findFirst({ where: { id, classId }, include: { scores: { select: { score: true } } } });
+    const cur = await db.assessment.findFirst({ where: { id, classId }, include: { scores: { select: { score: true } }, assignment: { select: { id: true } } } });
     if (!cur) throw new ApiError(404, "Baholash topilmadi.");
+    if (cur.assignment && i.maxScore !== cur.maxScore) throw new ApiError(400, "Avtomatik testning eng yuqori balli o‘zgartirilmaydi.");
     const over = cur.scores.find((s) => s.score > i.maxScore);
     if (over) throw new ApiError(400, `Eng yuqori ballni ${i.maxScore} ga tushirib bo'lmaydi: ${over.score} ball kiritilgan.`);
     await db.assessment.update({ where: { id }, data: { title: i.title, topic: i.topic, kind: i.kind, maxScore: i.maxScore, date: D(i.date) } });

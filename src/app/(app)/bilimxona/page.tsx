@@ -25,6 +25,7 @@ export default function Page() {
   const toast = useToast();
   const [q, setQ] = React.useState(""); const [term, setTerm] = React.useState(""); const [subject, setSubject] = React.useState(""); const [scope, setScope] = React.useState(""); const [page, setPage] = React.useState(1);
   React.useEffect(() => { const t = setTimeout(() => { setTerm(q.trim()); setPage(1); }, 350); return () => clearTimeout(t); }, [q]);
+  React.useEffect(()=>{const topic=new URLSearchParams(window.location.search).get("q");if(topic)setQ(topic);},[]);
   const list = useQuery<LibList>(`/api/library?${new URLSearchParams({ ...(term && { q: term }), ...(subject && { subject }), ...(scope && { scope }), page: String(page) })}`);
   const [busy, setBusy] = React.useState("");
   const [selected, setSelected] = React.useState<LibDoc|null>(null);
