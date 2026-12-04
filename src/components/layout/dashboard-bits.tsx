@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, FileText, MessageSquare, Play, BookOpen, Upload, Video, CalendarDays } from "lucide-react";
+import { ArrowRight, FileText, Play, BookOpen, Upload, Video, CalendarDays } from "lucide-react";
 import { modules } from "@/lib/modules";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useShell } from "./shell-context";
 import { findModule } from "@/lib/modules";
@@ -57,15 +56,6 @@ export function ModulesAndQuick() {
         ))}
       </section>
 
-      <h2 className="mb-3 mt-8 text-lg font-extrabold">Tezkor tugmalar</h2>
-      <div className="flex flex-wrap gap-2">
-        <Button asChild><Link href="/dars"><Video className="h-4 w-4" />Jonli dars o'tkazish</Link></Button>
-        <Button asChild variant="outline"><Link href="/ustoz-ai/diagnostika"><Play className="h-4 w-4" />Test boshlash</Link></Button>
-        <Button asChild variant="outline"><Link href="/bilimxona/suhbat"><MessageSquare className="h-4 w-4" />AI bilan o'rganish</Link></Button>
-        <Button asChild variant="outline"><Link href="/darsyor/dars-ishlanmasi"><FileText className="h-4 w-4" />Dars ishlanmasi yaratish</Link></Button>
-        <Button asChild variant="outline"><Link href="/bilimxona/yuklash"><Upload className="h-4 w-4" />Kitob yuklash</Link></Button>
-        <Button asChild variant="outline"><Link href="/market/mening-kurslarim"><BookOpen className="h-4 w-4" />Kurslarim</Link></Button>
-      </div>
     </>
   );
 }

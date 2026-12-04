@@ -10,6 +10,7 @@ import { buildGroundedPrompt, keywordRetriever } from "./rag";
 import { runAnyAi } from "./ai/structured";
 import { aiAvailable } from "./ai/gateway";
 import { beginLibraryTransfer, claimLibraryTransfer, storage, usesLocalStorage } from "./storage";
+import { libraryPresentation } from "../lib/library-presentation";
 
 /** BILIMXONA kutubxonasi: fayl Supabase Storage'da (shaxsiy bucket), bu yerda metadata va matn bo'laklari. */
 type Viewer = { id: string; roles: { role: string }[] };
@@ -22,9 +23,9 @@ export const uploadMeta = z.object({
 });
 
 const view = (d: { id: string; ownerId: string; title: string; fileName: string; mime: string; sizeBytes: number; visibility: string; status: string; subject: string | null; tags: string[]; textChars: number | null; createdAt: Date; owner?: { name: string | null }; favorites?: { userId: string }[] }, viewerId: string) => ({
-  id: d.id, title: d.title, fileName: d.fileName, type: d.mime === KIND_MIME.pdf ? "PDF" : d.mime === KIND_MIME.docx ? "DOCX" : "TXT",
+  id: d.id, title: libraryPresentation(d.title,d.subject,d.tags).name, description:libraryPresentation(d.title,d.subject,d.tags).description, type: d.mime === KIND_MIME.pdf ? "PDF" : d.mime === KIND_MIME.docx ? "DOCX" : "TXT",
   sizeBytes: d.sizeBytes, visibility: d.visibility, status: d.status, subject: d.subject, tags: d.tags, textChars: d.textChars,
-  createdAt: d.createdAt.toISOString(), mine: d.ownerId === viewerId, owner: d.owner?.name ?? null, favorite: !!d.favorites?.length,
+  createdAt: d.createdAt.toISOString(), mine: d.ownerId === viewerId, favorite: !!d.favorites?.length,
 });
 
 export function storageState() {
@@ -44,7 +45,7 @@ export async function listLibrary(viewer: Viewer, q: { q?: string; subject?: str
   };
   const [total, rows, subjects] = await Promise.all([
     db.libraryDoc.count({ where }),
-    db.libraryDoc.findMany({ where, orderBy: { createdAt: "desc" }, take, skip, include: { owner: { select: { name: true } }, favorites: { where: { userId: viewer.id }, select: { userId: true } } } }),
+    db.libraryDoc.findMany({ where, orderBy: { createdAt: "desc" }, take, skip, include: { favorites: { where: { userId: viewer.id }, select: { userId: true } } } }),
     db.libraryDoc.findMany({ where: { OR: [{ ownerId: viewer.id }, { visibility: "PUBLIC" }], subject: { not: null } }, distinct: ["subject"], select: { subject: true } }),
   ]);
   return { total, page: q.page ?? 1, pages: Math.max(1, Math.ceil(total / take)), docs: rows.map((d) => view(d, viewer.id)), subjects: subjects.map((s) => s.subject!).sort(), storage: storageState() };
@@ -144,7 +145,7 @@ export async function downloadUrl(viewer: Viewer, id: string) {
 /** Bitta hujjat kartochkasi (ruxsat tekshiriladi): Telegram bot va boshqa ixcham ko'rinishlar uchun. */
 export async function getLibraryDoc(viewer: Viewer, id: string) {
   await accessible(viewer, id);
-  const d = await db.libraryDoc.findUniqueOrThrow({ where: { id }, include: { owner: { select: { name: true } }, favorites: { where: { userId: viewer.id }, select: { userId: true } } } });
+  const d = await db.libraryDoc.findUniqueOrThrow({ where: { id }, include: { favorites: { where: { userId: viewer.id }, select: { userId: true } } } });
   return view(d, viewer.id);
 }
 
@@ -178,7 +179,7 @@ export async function requestPublic(viewer: Viewer, id: string) {
 
 export async function adminLibrary(status?: string) {
   const rows = await db.libraryDoc.findMany({ where: status ? { visibility: status } : {}, orderBy: { createdAt: "desc" }, take: 200, include: { owner: { select: { name: true, email: true } } } });
-  return { docs: rows.map((d) => ({ ...view(d, ""), owner: d.owner.name ?? d.owner.email ?? "—" })) };
+  return { docs: rows.map((d) => ({ ...view(d, ""), fileName:d.fileName, owner: d.owner.name ?? d.owner.email ?? "—" })) };
 }
 export async function reviewLibrary(adminId: string, id: string, action: "approve" | "reject") {
   const d = await db.libraryDoc.findUnique({ where: { id } });

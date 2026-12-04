@@ -45,8 +45,7 @@ async function card(ctx: Ctx, id: string) {
   const lines = [
     heading(d.type === "PDF" ? "📕" : d.type === "DOCX" ? "📘" : "📄", d.title),
     `${d.type} · ${mb(d.sizeBytes)}${d.subject ? ` · ${esc(d.subject)}` : ""}`,
-    d.mine ? "Sizning faylingiz" : d.owner ? `Muallif: ${esc(d.owner)}` : "",
-    d.mine ? (d.visibility === "PUBLIC" ? "🌐 Ommaviy" : d.visibility === "PUBLIC_PENDING" ? "⏳ Ommaviy qilish tekshiruvda" : "🔒 Shaxsiy") : "",
+    esc(d.description),
     d.tags.length ? `🏷 ${d.tags.map(esc).join(", ")}` : "",
   ].filter(Boolean);
   const kb: Btn[][] = [];

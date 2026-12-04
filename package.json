@@ -41,6 +41,7 @@
     "next": "^15.5.27",
     "nodemailer": "^10.1.1",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "5.4.149",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
