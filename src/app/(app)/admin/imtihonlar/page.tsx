@@ -20,12 +20,17 @@ const KIND: Record<string, string> = { TEST: "Variantli", WRITTEN: "Yozma", MIXE
 export default function Page() {
   const router = useRouter(); const toast = useToast();
   const [rows, setRows] = React.useState<Row[] | null>(null);
+  const [showEmpty, setShowEmpty] = React.useState(false);
   const [err, setErr] = React.useState("");
   const [open, setOpen] = React.useState(false);
   const [title, setTitle] = React.useState(""); const [subject, setSubject] = React.useState(""); const [dur, setDur] = React.useState("30");
   const [busy, setBusy] = React.useState(false);
 
   React.useEffect(() => { void api<{ exams: Row[] }>("/api/admin/exams").then((r) => (r.ok ? setRows(r.data.exams) : setErr(r.error))); }, []);
+  const emptyCount = rows?.filter((row) => row.questionCount === 0).length ?? 0;
+  const visible = (rows ?? []).filter((row) => showEmpty || row.questionCount > 0);
+  const grouped = [...new Set(visible.map((row) => row.subject))].sort((a, b) => a.localeCompare(b, "uz"))
+    .map((subject) => ({ subject, exams: visible.filter((row) => row.subject === subject) }));
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
@@ -40,11 +45,16 @@ export default function Page() {
       <PageHeader module={adminModule} title="Imtihonlar" description="Imtihon yaratish va savollarini kiritish"
         actions={<Button onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Yangi imtihon</Button>} />
       {err && <p role="alert" className="mb-4 rounded-xl bg-danger/10 p-3 text-sm text-danger">{err}</p>}
+      {emptyCount > 0 && <label className="mb-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={showEmpty} onChange={(e) => setShowEmpty(e.target.checked)} />Bo‘sh imtihonlarni ko‘rsatish ({emptyCount} ta)</label>}
       {rows === null && !err ? <p className="text-sm text-muted-foreground">Yuklanmoqda...</p>
         : rows && rows.length === 0 ? <EmptyState title="Imtihonlar yo'q" text="«Yangi imtihon» tugmasi bilan birinchisini yarating." />
+        : visible.length === 0 ? <EmptyState title="Savolli imtihonlar yo'q" text="Bo‘sh imtihonlarni ko‘rsatish belgisini yoqib, mavjud qoralamalarni ko‘ring." />
         : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {rows?.map((x) => (
+          <div className="space-y-6">
+            {grouped.map(({ subject, exams }) => <section key={subject}>
+              <h2 className="mb-3 text-lg font-bold">{subject} <span className="text-sm font-normal text-muted-foreground">({exams.length} ta imtihon)</span></h2>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {exams.map((x) => (
               <Card key={x.id} className="flex flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><FileQuestion className="h-5 w-5" aria-hidden /></span>
@@ -60,6 +70,8 @@ export default function Page() {
                 <div className="mt-auto pt-4"><Button asChild variant="outline" className="w-full"><Link href={`/admin/imtihonlar/${x.id}`}><Pencil className="h-4 w-4" />Tahrirlash</Link></Button></div>
               </Card>
             ))}
+              </div>
+            </section>)}
           </div>
         )}
 
