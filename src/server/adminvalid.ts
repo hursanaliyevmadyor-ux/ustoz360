@@ -47,8 +47,13 @@ export const seminarInput = z.object({
   startsAt: z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Sana noto'g'ri"),
   durationMin: z.number().int().min(5).max(1440).nullable().optional(),
   place: optText(200),
-  link: z.string().trim().max(500).optional().transform((v) => (v ? v : undefined)).refine((v) => !v || /^https?:\/\/\S+$/i.test(v), "Havola http:// yoki https:// bilan boshlanishi kerak"),
+  link: z.string().trim().max(500).optional().transform((v) => (v ? v : undefined)).refine((v) => !v || /^https?:\/\/\S+$/i.test(v), "Havola http:// yoki https:// bilan boshlanishi kerak").refine(v => {
+    if (!v) return true;
+    try { const u = new URL(v); return !(/^\/d\//.test(u.pathname) && u.searchParams.has("h")); } catch { return false; }
+  }, "Onlayn darsning faqat ishtirokchi havolasini kiriting."),
   capacity: z.number().int().min(1).max(100000).nullable().optional(),
+  recordingUrl: z.string().trim().max(500).optional().refine(v => !v || /^https:\/\/\S+$/i.test(v), "HTTPS havola kiriting."),
+  presentationUrl: z.string().trim().max(500).optional().refine(v => !v || /^https:\/\/\S+$/i.test(v), "HTTPS havola kiriting."),
   active: z.boolean().optional(),
 });
 export type SeminarInput = z.infer<typeof seminarInput>;

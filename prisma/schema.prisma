@@ -96,6 +96,7 @@ model User {
   importSessions ImportSession[]
   questionCollections PersonalQuestionCollection[]
   reviewSubmissions QuestionReviewSubmission[]
+  seminarRegistrations SeminarRegistration[]
 }
 
 /// Telegram botdagi holat: bot foydalanuvchidan keyingi matnni kutayotgan bo'lsa (masalan reja bandi nomi) va kunlik eslatma sozlamasi.
@@ -585,9 +586,24 @@ model Seminar {
   /// Onlayn qatnashish havolasi.
   link        String?
   capacity    Int?
+  recordingUrl String?
+  presentationUrl String?
+  registrations SeminarRegistration[]
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   @@index([startsAt])
+}
+
+model SeminarRegistration {
+  seminarId String
+  userId String
+  seminar Seminar @relation(fields: [seminarId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  registeredAt DateTime @default(now())
+  attendedAt DateTime?
+  certificateId String? @unique
+  @@id([seminarId, userId])
+  @@index([userId])
 }
 
 // ---------- Platforma xizmatlari (sozlamalar, bildirishnoma, obuna, to'lov) ----------

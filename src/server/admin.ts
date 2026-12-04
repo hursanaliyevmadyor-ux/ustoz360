@@ -145,6 +145,8 @@ export async function deleteTopic(id: string) {
 const seminarData = (i: SeminarInput) => ({
   title: i.title, description: i.description ?? null, speaker: i.speaker ?? null, startsAt: new Date(i.startsAt), durationMin: i.durationMin ?? null,
   place: i.place ?? null, link: i.link ?? null, capacity: i.capacity ?? null, active: i.active ?? true,
+  ...(i.recordingUrl !== undefined && { recordingUrl: i.recordingUrl || null }),
+  ...(i.presentationUrl !== undefined && { presentationUrl: i.presentationUrl || null }),
 });
 export async function listAdminSeminars() {
   const rows = await db.seminar.findMany({ orderBy: { startsAt: "desc" } });
@@ -160,18 +162,27 @@ export async function createSeminar(i: SeminarInput) {
   return { id: s.id };
 }
 export async function updateSeminar(id: string, i: SeminarInput) {
-  const r = await db.seminar.updateMany({ where: { id }, data: seminarData(i) });
-  if (!r.count) throw new ApiError(404, "Seminar topilmadi.");
+  await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Seminar" WHERE id = ${id} FOR UPDATE`;
+    const count = await tx.seminarRegistration.count({ where: { seminarId: id } });
+    if (i.capacity != null && i.capacity < count) throw new ApiError(409, "O‘rinlar soni ro‘yxatdan o‘tganlar sonidan kam bo‘lmasin.");
+    const r = await tx.seminar.updateMany({ where: { id }, data: seminarData(i) });
+    if (!r.count) throw new ApiError(404, "Seminar topilmadi.");
+  });
   return { ok: true as const };
 }
 export async function deleteSeminar(id: string) {
-  const r = await db.seminar.deleteMany({ where: { id } });
-  if (!r.count) throw new ApiError(404, "Seminar topilmadi.");
+  await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "Seminar" WHERE id = ${id} FOR UPDATE`;
+    if (await tx.seminarRegistration.count({ where: { seminarId: id } })) throw new ApiError(409, "Ro‘yxatdan o‘tganlar bor. Seminarni tahrirlab, yashiring.");
+    const r = await tx.seminar.deleteMany({ where: { id } });
+    if (!r.count) throw new ApiError(404, "Seminar topilmadi.");
+  });
   return { ok: true as const };
 }
 /** Hamma ko'radigan ro'yxat: faol va hali tugamagan seminarlar. */
 export async function listPublicSeminars() {
   const since = new Date(Date.now() - 3 * 3_600_000);
   const rows = await db.seminar.findMany({ where: { active: true, startsAt: { gte: since } }, orderBy: { startsAt: "asc" }, take: 100 });
-  return { seminars: rows.map((s) => ({ id: s.id, title: s.title, description: s.description, speaker: s.speaker, startsAt: s.startsAt.toISOString(), durationMin: s.durationMin, place: s.place, link: s.link, capacity: s.capacity })) };
+  return { seminars: rows.map((s) => ({ id: s.id, title: s.title, description: s.description, speaker: s.speaker, startsAt: s.startsAt.toISOString(), durationMin: s.durationMin, place: s.place, link: s.capacity === null ? s.link : null, capacity: s.capacity })) };
 }
