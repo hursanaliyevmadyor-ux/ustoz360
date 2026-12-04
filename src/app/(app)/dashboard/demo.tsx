@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { TeacherStart } from "@/components/layout/teacher-start";
 import { ArrowRight, CalendarClock, CircleAlert, FileText, Target, Timer, Upload, Play, MessageSquare, BookOpen, TrendingUp } from "lucide-react";
 import { modules } from "@/lib/modules";
 import { todayTasks, topics, user } from "@/lib/demo";
@@ -18,17 +19,7 @@ export function DemoDashboard() {
   const toggle = (id: string) => setDone((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Salom, {user.name.split(" ")[0]}! <DemoBadge className="align-middle" /></h1>
-          <p className="text-muted-foreground">Bugungi vazifalar va tayyorgarlik holati</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild><Link href="/ustoz-ai/diagnostika"><Play className="h-4 w-4" />Test boshlash</Link></Button>
-          <Button asChild variant="outline"><Link href="/darsyor/dars-ishlanmasi"><FileText className="h-4 w-4" />Dars ishlanmasi</Link></Button>
-        </div>
-      </div>
-
+      <TeacherStart />
       <LiveLessonCta />
 
       <section aria-label="Ko'rsatkichlar" className="grid grid-cols-2 gap-4 lg:grid-cols-4">

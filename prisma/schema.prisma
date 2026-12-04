@@ -823,6 +823,7 @@ model ClassAssignmentInvite {
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   submittedAt DateTime?
   answers Json?
+  respondentName String?
   @@unique([assignmentId, studentId])
 }
 

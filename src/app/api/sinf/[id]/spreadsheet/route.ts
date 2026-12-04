@@ -18,7 +18,7 @@ export const POST=(req:Request,{params}:Ctx)=>handle(async()=>{
   }else if(file.name.toLowerCase().endsWith(".csv")) rows=parseCsv(new TextDecoder("utf-8",{fatal:true}).decode(bytes).replace(/^\uFEFF/,""));
   else throw new ApiError(400,"XLSX yoki CSV kerak.");
   const header=rows.shift()?.map(x=>x.trim().toLowerCase());
-  if(!header||header[0]!=="taxallus"||(assessmentId&&header[1]!=="ball"))throw new ApiError(400,"Birinchi ustun Taxallus, ball yuklashda ikkinchi ustun Ball bo‘lsin.");
+  if(!header||!["taxallus","ism-familiya"].includes(header[0])||(assessmentId&&header[1]!=="ball"))throw new ApiError(400,"Birinchi ustun Ism-familiya, ball yuklashda ikkinchi ustun Ball bo‘lsin.");
   rows=rows.filter(r=>r.some(x=>x.trim()));
   if(!rows.length||rows.length>60)throw new ApiError(400,"1 dan 60 tagacha qator kiriting.");
   if(!assessmentId)return addStudents(user.id,id,aliasesInput.parse({aliases:rows.map(r=>r[0].trim())}).aliases);

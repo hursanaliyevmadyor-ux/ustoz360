@@ -83,8 +83,8 @@ export function insights(a: ReturnType<typeof analyze>): string[] {
 export function aliasProblem(raw: string): string | null {
   const s = raw.trim();
   if (!s) return "Taxallus bo'sh.";
-  if (s.length > 24) return "Taxallus 24 belgidan oshmasin.";
+  if (s.length > 81) return "Ism-familiya 81 belgidan oshmasin.";
   if (/@|https?:|\d{6,}/i.test(s)) return "Taxallusda email, havola yoki telefon bo'lmasin.";
-  if (s.split(/\s+/).length >= 3) return "Ism-familiya o'rniga qisqa taxallus yozing (masalan: O-1 yoki Oybek).";
+
   return null;
 }

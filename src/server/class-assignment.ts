@@ -14,7 +14,7 @@ export async function paperAssignment(userId:string,classId:string,id:string){
   const a=await db.classAssignment.findFirst({where:{id,assessment:{classId,classroom:{userId}}},include:{assessment:{select:{title:true}},invites:{include:{student:{select:{alias:true}}},orderBy:{studentId:"asc"}}}});
   if(!a)throw new ApiError(404,"Topshiriq topilmadi.");
   const questions=questionsSchema.parse(a.questions);
-  return {title:a.assessment.title,expiresAt:a.expiresAt,paperQuestion:a.paperQuestion,compatible:questions.every(q=>q.options.length===4&&q.correct.length===1),questions,students:a.invites.map(i=>({code:cardCode(i.id),alias:i.student.alias,submitted:!!i.submittedAt,answers:i.answers}))};
+  return {title:a.assessment.title,expiresAt:a.expiresAt,paperQuestion:a.paperQuestion,compatible:questions.every(q=>q.options.length===4&&q.correct.length===1),questions,students:a.invites.map(i=>({code:cardCode(i.id),alias:i.respondentName??i.student.alias,submitted:!!i.submittedAt,answers:i.answers}))};
 }
 export async function displayPaper(userId:string,classId:string,id:string,index?:number){
   const a=await db.classAssignment.findFirst({where:{id,assessment:{classId,classroom:{userId}}},select:{id:true,questions:true,paperQuestion:true}});
@@ -81,17 +81,17 @@ export async function createAssignment(userId:string,classId:string,source:z.inf
   });
 }
 export async function readInvitation(token:string) {
-  const i=await db.classAssignmentInvite.findUnique({where:{id:token},include:{assignment:{include:{assessment:{select:{title:true}}}}}});
+  const i=await db.classAssignmentInvite.findUnique({where:{id:token},include:{assignment:{include:{assessment:{select:{title:true,classroom:{select:{name:true}}}}}}}});
   if(!i||i.assignment.expiresAt<=new Date())throw new ApiError(404,"Topshiriq muddati tugagan yoki havola xato.");
-  return {title:i.assignment.assessment.title,submitted:!!i.submittedAt,questions:i.submittedAt?[]:questionsSchema.parse(i.assignment.questions).map(({text,options,correct})=>({text,options,multi:correct.length>1}))};
+  return {className:i.assignment.assessment.classroom.name,title:i.assignment.assessment.title,submitted:!!i.submittedAt,questions:i.submittedAt?[]:questionsSchema.parse(i.assignment.questions).map(({text,options,correct})=>({text,options,multi:correct.length>1}))};
 }
-export async function submitInvitation(token:string,answers:number[][]) {
+export async function submitInvitation(token:string,answers:number[][],respondentName?:string) {
   return db.$transaction(async tx=>{
     const i=await tx.classAssignmentInvite.findUnique({where:{id:token},include:{assignment:{include:{assessment:true}}}});
     if(!i||i.assignment.expiresAt<=new Date())throw new ApiError(404,"Topshiriq muddati tugagan yoki havola xato.");
     const qs=questionsSchema.parse(i.assignment.questions);
     if(answers.length!==qs.length||answers.some((a,n)=>!a.length||a.some(x=>x>=qs[n].options.length)))throw new ApiError(400,"Har bir savolga javob bering.");
-    const claim=await tx.classAssignmentInvite.updateMany({where:{id:token,submittedAt:null},data:{submittedAt:new Date(),answers}});
+    const claim=await tx.classAssignmentInvite.updateMany({where:{id:token,submittedAt:null},data:{submittedAt:new Date(),answers,respondentName}});
     if(!claim.count)throw new ApiError(409,"Topshiriq avval yakunlangan.");
     const score=gradeChoices(qs,answers);
     await tx.assessmentScore.upsert({where:{assessmentId_studentId:{assessmentId:i.assignment.assessmentId,studentId:i.studentId}},create:{assessmentId:i.assignment.assessmentId,studentId:i.studentId,score},update:{score}});

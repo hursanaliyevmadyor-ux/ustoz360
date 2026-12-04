@@ -147,6 +147,10 @@ export async function onText(ctx: Ctx, mode: string, text: string): Promise<bool
   }
   if (mode === "s.sadd") {
     const input = aliasesInput.parse({ aliases: splitAliases(text) });
+    if (input.aliases.some(name => name.length > 24 || name.trim().split(/\s+/).length >= 3)) {
+      await ctx.show({ text: "Telegramda qisqa taxallus kiriting. To‘liq ism-familiyani saytning sinf jurnalida kiriting." });
+      return true;
+    }
     const r = await addStudents(ctx.userId, d.cid, input.aliases);
     await ctx.idle();
     await ctx.say({ text: `✅ Qo'shildi: <b>${r.added}</b> ta${r.skipped ? `, takroriy: ${r.skipped} ta` : ""}.`, kb: [[b("👥 O'quvchilar", `s.st.${d.cid}`)], [b("🔢 Ball kiritish", `s.sc.${d.cid}`)], nav(`s.c.${d.cid}`)] });

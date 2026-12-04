@@ -28,17 +28,18 @@ const sign = (n: number) => `${n > 0 ? "+" : ""}${n}`;
 // ---------------- O'quvchilar ----------------
 export function StudentsPanel({ d, q }: { d: Detail; q: Q }) {
   const toast = useToast();
+  const [surname, setSurname] = React.useState("");
   const [text, setText] = React.useState(""); const [busy, setBusy] = React.useState(false);
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
-    const aliases = text.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+    const aliases = [`${text.trim()} ${surname.trim()}`];
     if (!aliases.length) return;
     setBusy(true); const r = await api<{ added: number; skipped: number }>(`/api/sinf/${d.id}/students`, "POST", { aliases }); setBusy(false);
     if (!r.ok) { toast("error", r.error); return; }
-    toast("success", `${r.data.added} ta qo'shildi${r.data.skipped ? `, ${r.data.skipped} tasi allaqachon bor` : ""}.`); setText(""); q.reload();
+    toast("success", `${r.data.added} ta qo'shildi${r.data.skipped ? `, ${r.data.skipped} tasi allaqachon bor` : ""}.`); setText(""); setSurname(""); q.reload();
   };
   const rename = async (id: string, cur: string) => {
-    const alias = window.prompt("Yangi taxallus", cur); if (!alias || alias.trim() === cur) return;
+    const alias = window.prompt("Ismi va familiyasi", cur); if (!alias || alias.trim() === cur) return;
     const r = await api(`/api/sinf/${d.id}/students/${id}`, "PATCH", { alias }); if (!r.ok) toast("error", r.error); else q.reload();
   };
   const remove = async (id: string, alias: string) => {
@@ -48,18 +49,20 @@ export function StudentsPanel({ d, q }: { d: Detail; q: Q }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <Card><CardHeader><CardTitle>O'quvchilar ({d.students.length})</CardTitle></CardHeader><CardContent>
-        {d.students.length === 0 ? <EmptyState icon={UserPlus} title="O'quvchi yo'q" text="O'ng tomondan taxalluslarni kiriting (har qatorda bittadan)." /> : (
-          <ul className="grid gap-2 sm:grid-cols-2">{d.students.map((s) => (
-            <li key={s.id} className="flex items-center justify-between rounded-xl border border-border px-3 py-1.5"><span className="font-semibold">{s.alias}</span>
-              <span><Button variant="ghost" size="icon" aria-label={`${s.alias}: taxallusni o'zgartirish`} onClick={() => rename(s.id, s.alias)}><Pencil className="h-4 w-4" /></Button>
+        {d.students.length === 0 ? <EmptyState icon={UserPlus} title="O'quvchi yo'q" text="O‘quvchini qo‘shing yoki sinf ro‘yxatini Excel orqali yuklang." /> : (
+          <ul className="grid gap-2 sm:grid-cols-2">{d.students.map((s, row) => (
+            <li key={s.id} className="flex items-center justify-between rounded-xl border border-border px-3 py-1.5"><span className="font-semibold">{row + 1}. {s.alias}</span>
+              <span><Button variant="ghost" size="icon" aria-label={`${s.alias}: ism-familiyani tahrirlash`} onClick={() => rename(s.id, s.alias)}><Pencil className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" aria-label={`${s.alias}: o'chirish`} onClick={() => remove(s.id, s.alias)}><Trash2 className="h-4 w-4 text-danger" /></Button></span></li>))}</ul>)}
       </CardContent></Card>
-      <Card><CardHeader><CardTitle>Taxallus qo'shish</CardTitle></CardHeader><CardContent>
+      <Card><CardHeader><CardTitle>O‘quvchi qo‘shish</CardTitle></CardHeader><CardContent>
         <SpreadsheetImport classId={d.id} onSaved={()=>q.reload()}/>
         <form onSubmit={add} className="space-y-3">
-          <Field label="Taxalluslar" hint="Har qatorda bittadan yoki vergul bilan. Ism-familiya, telefon yoki email yozmang: O-1, O-2 yoki Oybek kabi qisqa taxallus."><Textarea className="min-h-32" value={text} onChange={(e) => setText(e.target.value)} placeholder={"O-1\nO-2\nO-3"} /></Field>
+          <Field label="Sinfi"><Input value={d.name} readOnly /></Field>
+          <Field label="Ismi"><Input required maxLength={40} value={text} onChange={e=>setText(e.target.value)} /></Field>
+          <Field label="Familiyasi"><Input required maxLength={40} value={surname} onChange={e=>setSurname(e.target.value)} /></Field>
           <Button type="submit" loading={busy}><UserPlus className="h-4 w-4" />Qo'shish</Button>
-          <p className="text-xs text-muted-foreground">Taxallus va ball sizning akkauntingizda saqlanadi. Taxallus qaysi o'quvchi ekanini faqat siz bilasiz.</p>
+          <p className="text-xs text-muted-foreground">Topshiriq yaratilganda ro‘yxatdagi har bir o‘quvchiga QR kartochka ajratiladi.</p>
         </form>
       </CardContent></Card>
     </div>
@@ -88,7 +91,7 @@ export function ResultsPanel({ d, q }: { d: Detail; q: Q }) {
               <Button size="sm" variant="outline" onClick={() => setEdit(a)}><Pencil className="h-4 w-4" />Tahrirlash</Button>
               <Button size="sm" variant="ghost" aria-label="O'chirish" onClick={() => remove(a)}><Trash2 className="h-4 w-4 text-danger" /></Button></div>
           </Card>))}</div>}
-      {d.students.length === 0 && d.assessments.length > 0 && <p className="text-sm text-muted-foreground">Natija kiritish uchun avval «O'quvchilar» bo'limida taxalluslarni qo'shing.</p>}
+      {d.students.length === 0 && d.assessments.length > 0 && <p className="text-sm text-muted-foreground">Natija kiritish uchun avval «O'quvchilar» bo'limida o‘quvchilarni qo‘shing.</p>}
       {edit && <AssessmentDialog classId={d.id} a={edit === "new" ? null : edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); q.reload(); }} />}
       {enter && <ScoresDialog d={d} a={enter} onClose={() => setEnter(null)} onSaved={() => { setEnter(null); q.reload(); }} />}
     </div>
@@ -150,7 +153,7 @@ function ScoresDialog({ d, a, onClose, onSaved }: { d: Detail; a: Detail["assess
       <DialogContent title={a.title} description={`${a.topic} · eng yuqori ball ${a.maxScore}. Bo'sh qoldirsangiz natija yo'q hisoblanadi.`} className="max-h-[90vh] overflow-y-auto">
         <SpreadsheetImport classId={d.id} assessmentId={a.id} onSaved={onSaved}/>
         <form onSubmit={submit} className="space-y-3">
-          <div className="grid gap-2 sm:grid-cols-2">{d.students.map((s) => (
+          <div className="grid gap-2 sm:grid-cols-2">{d.students.map((s, row) => (
             <label key={s.id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-1.5 text-sm font-semibold">{s.alias}
               <Input type="number" inputMode="decimal" step="any" min={0} max={a.maxScore} className={cn("h-10 w-24", bad(v[s.id]) && "border-danger")} value={v[s.id] ?? ""} onChange={(e) => setV({ ...v, [s.id]: e.target.value })} aria-label={`${s.alias} bali`} /></label>))}</div>
           {err && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{err}</p>}
@@ -188,7 +191,7 @@ export function AnalysisPanel({ d }: { d: Detail }) {
         </CardContent></Card>
       </div>
       <Card><CardHeader><CardTitle>O'quvchilar</CardTitle></CardHeader><CardContent className="px-0">
-        <Table><thead><tr><Th>Taxallus</Th><Th>O'rtacha</Th><Th>Natijalar</Th><Th>Qiyinalayotgan mavzular</Th><Th>Holat</Th></tr></thead><tbody>
+        <Table><thead><tr><Th>O‘quvchi</Th><Th>O'rtacha</Th><Th>Natijalar</Th><Th>Qiyinalayotgan mavzular</Th><Th>Holat</Th></tr></thead><tbody>
           {a.students.map((s) => (
             <tr key={s.studentId}><Td className="font-semibold">{s.alias}</Td><Td>{s.avg === null ? "—" : `${s.avg}%`}</Td><Td>{s.n}</Td><Td>{s.weakTopics.join(", ") || "—"}</Td>
               <Td>{s.needsHelp ? <Badge variant="danger">Yordam kerak</Badge> : s.n < 2 ? <Badge variant="neutral">Ma'lumot kam</Badge> : <Badge variant="success">Barqaror</Badge>}</Td></tr>))}
@@ -213,7 +216,7 @@ export function ComparePanel({ d }: { d: Detail }) {
             </div>
             {x.lowData && <p role="note" className="rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm">Qatnashganlar soni kam ({x.common} ta): bu natijadan umumiy xulosa chiqarmang, ko'proq o'quvchi natijasini kiriting.</p>}
             <details><summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">O'quvchilar kesimi</summary>
-              <Table><thead><tr><Th>Taxallus</Th><Th>Oldin</Th><Th>Keyin</Th><Th>O'zgarish</Th></tr></thead><tbody>
+              <Table><thead><tr><Th>O‘quvchi</Th><Th>Oldin</Th><Th>Keyin</Th><Th>O'zgarish</Th></tr></thead><tbody>
                 {x.students.map((s) => <tr key={s.alias}><Td className="font-semibold">{s.alias}</Td><Td>{s.before}%</Td><Td>{s.after}%</Td><Td className={cn("font-bold", s.delta > 0 ? "text-success" : s.delta < 0 ? "text-danger" : "")}>{sign(s.delta)}</Td></tr>)}</tbody></Table></details>
           </CardContent></Card>))}
     </div>

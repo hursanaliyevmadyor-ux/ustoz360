@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { TeacherStart } from "@/components/layout/teacher-start";
 import { ArrowRight, CalendarClock, CircleAlert, Megaphone, Play, Target, Timer, TrendingUp } from "lucide-react";
 import { sessionHref } from "@/lib/practice-client";
 import { useQuery } from "@/lib/use-query";
@@ -38,12 +39,7 @@ function DashboardRank({ name }: { name: string }) {
 export function LiveDashboard({ d }: { d: DashboardData }) {
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div><h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Salom, {d.name.split(" ")[0]}!</h1><p className="text-muted-foreground">Tayyorgarlik holati</p></div>
-        <Button asChild><Link href="/ustoz-ai/diagnostika"><Play className="h-4 w-4" />Test boshlash</Link></Button>
-      </div>
-
-      <DailyActions />
+      <TeacherStart />
       <LiveLessonCta />
 
       {d.announcements && d.announcements.length > 0 && (
