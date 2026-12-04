@@ -51,7 +51,7 @@ export const modules: Module[] = [
     bg: "bg-[#4F46E5]", text: "text-[#4F46E5]", soft: "bg-[#4F46E5]/10", bar: "bg-[#4F46E5]",
     subs: [
       { href: "/bilimxona", label: "Kutubxona" }, { href: "/bilimxona/suhbat", label: "Hujjat bilan suhbat" },
-      { href: "/bilimxona/yuklash", label: "Fayl yuklash", hidden: true, group: "/bilimxona" },
+      { href: "/bilimxona/yuklash", label: "Fayl yuklash" },
     ] },
   { key: "bepul", href: "/bepul-ai", name: "BEPUL AI", short: "Bepul va o'z obunangiz", icon: Bot, hex: "#059669",
     bg: "bg-[#059669]", text: "text-[#047857]", soft: "bg-[#059669]/10", bar: "bg-[#059669]",
@@ -84,11 +84,21 @@ export const adminModule: Module = {
 export const allModules = [...modules, adminModule];
 export const findAny = (path: string) => allModules.find((m) => path === m.href || path.startsWith(m.href + "/"));
 
-export const searchIndex: { label: string; href: string; group: string }[] = [
+export const searchIndex: { label: string; href: string; group: string; keywords?: string }[] = [
   { label: "Bosh sahifa", href: "/dashboard", group: "Umumiy" },
   { label: "Barcha xizmatlar", href: "/xizmatlar", group: "Umumiy" },
   { label: "Imtihon simulyatori", href: "/imtihon", group: "Umumiy" },
   { label: "Dars xonasi (onlayn dars)", href: "/dars", group: "Umumiy" },
+  { label: "Seminarlar — seminar ochish", href: "/seminarlar", group: "Umumiy", keywords:"vebinar webinar video uchrashuv tadbir" },
+  { label: "Test yechish", href: "/ustoz-ai/testlar", group: "USTOZ AI", keywords:"savol imtihon mashq attestatsiya" },
+  { label: "Test faylidan savol olish", href: "/ustoz-ai/import", group: "USTOZ AI", keywords:"import word pdf yuklash test tuzish" },
+  { label: "Mening testlarim", href: "/ustoz-ai/testlarim", group: "USTOZ AI", keywords:"shaxsiy testlar" },
+  { label: "Kitob va hujjat yuklash", href: "/bilimxona/yuklash", group: "BILIMXONA", keywords:"pdf docx fayl elektron kutubxona" },
+  { label: "AI yordamchi", href: "/ai", group: "Umumiy", keywords:"suniy intellekt yordam savol chat" },
+  { label: "Attestatsiya kalendari", href: "/toifa/kalendar", group: "TOIFA NAVIGATOR", keywords:"sana vaqt imtihon reja" },
+  { label: "Attestatsiya yo‘l xaritasi", href: "/toifa/yol-xaritasi", group: "TOIFA NAVIGATOR", keywords:"toifa tayyorlanish bosqich" },
+  { label: "Sinf topshiriqlari", href: "/sinf/topshiriqlar", group: "SINF ANALITIKA", keywords:"vazifa dars oquvchi" },
+  { label: "Sinf natijalari", href: "/sinf/natijalar", group: "SINF ANALITIKA", keywords:"baholar hisobot" },
   { label: "Ustozlar reytingi", href: "/reyting", group: "Umumiy" },
   { label: "Profil", href: "/profil", group: "Hisob" },
   { label: "Obuna va to'lovlar", href: "/obuna", group: "Hisob" },

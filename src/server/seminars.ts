@@ -7,16 +7,17 @@ export const endsAt = (s: { startsAt: Date; durationMin: number | null }) =>
 
 export async function seminarList(userId: string) {
   const rows = await db.seminar.findMany({
-    where: { active: true },
+    where: { OR: [{active:true},{organizerId:userId}] },
     orderBy: { startsAt: "desc" },
     include: { _count: { select: { registrations: true } }, registrations: { where: { userId } } },
   });
   const now = Date.now();
-  return { seminars: rows.map(({ registrations, _count, ...s }) => {
+  return { seminars: rows.map(({ registrations, _count, roomCode: _roomCode, organizerId, ...s }) => {
     const registration = registrations[0];
     const ended = endsAt(s).getTime() <= now;
-    return { ...s, link: !ended && (registration || !s.capacity) ? s.link : null,
+    return { ...s, link: s.active && !ended && (registration || !s.capacity) ? s.link : null,
       registered: Boolean(registration), seatsTaken: _count.registrations,
+      mine: organizerId === userId,
       certificateId: registration?.certificateId ?? null, ended,
       recordingUrl: ended ? s.recordingUrl : null, presentationUrl: s.presentationUrl };
   }).sort((a,b) => Number(a.ended) - Number(b.ended) || (a.ended ? b.startsAt.getTime() - a.startsAt.getTime() : a.startsAt.getTime() - b.startsAt.getTime())) };

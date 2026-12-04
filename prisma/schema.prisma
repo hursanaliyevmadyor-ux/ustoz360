@@ -97,6 +97,7 @@ model User {
   questionCollections PersonalQuestionCollection[]
   reviewSubmissions QuestionReviewSubmission[]
   seminarRegistrations SeminarRegistration[]
+  organizedSeminars Seminar[] @relation("SeminarOrganizer")
 }
 
 /// Telegram botdagi holat: bot foydalanuvchidan keyingi matnni kutayotgan bo'lsa (masalan reja bandi nomi) va kunlik eslatma sozlamasi.
@@ -588,10 +589,14 @@ model Seminar {
   capacity    Int?
   recordingUrl String?
   presentationUrl String?
+  organizerId String?
+  organizer User? @relation("SeminarOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+  roomCode String? @unique
   registrations SeminarRegistration[]
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   @@index([startsAt])
+  @@index([organizerId])
 }
 
 model SeminarRegistration {

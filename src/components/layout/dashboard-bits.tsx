@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, FileText, MessageSquare, Play, BookOpen, Upload, Video } from "lucide-react";
+import { ArrowRight, FileText, MessageSquare, Play, BookOpen, Upload, Video, CalendarDays } from "lucide-react";
 import { modules } from "@/lib/modules";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useShell } from "./shell-context";
+import { findModule } from "@/lib/modules";
 
 /** Jonli dars kartasi: telefonda ham, kompyuterda ham darrov ko'rinadi (bosh sahifa tepasida). */
 export function LiveLessonCta() {
@@ -21,6 +23,19 @@ export function LiveLessonCta() {
       <span className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-extrabold text-primary sm:hidden">Dars xonasini ochish<ArrowRight className="h-4 w-4" aria-hidden /></span>
     </Link>
   );
+}
+
+export function DailyActions() {
+  const {pub}=useShell();
+  const items = [
+    { href:"/ustoz-ai/testlar", label:"Test yechish",icon:Play },
+    { href:"/darsyor/dars-ishlanmasi", label:"Dars tayyorlash",icon:FileText },
+    { href:"/bilimxona/yuklash", label:"Kitob yuklash",icon:Upload },
+    { href:"/seminarlar", label:"Seminar ochish",icon:CalendarDays },
+    { href:"/ustoz-ai/import", label:"Test yuklash",icon:BookOpen },
+    { href:"/xizmatlar", label:"Barcha xizmatlar",icon:ArrowRight },
+  ];
+  return <section aria-label="Tezkor amallar" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{items.filter(({href})=>pub?.modules?.[findModule(href)?.key??""]!==false).map(({href,label,icon:Icon})=><Link key={href} href={href} className="flex min-h-14 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-sm font-semibold hover:bg-muted"><Icon className="h-5 w-5 shrink-0 text-primary"/>{label}</Link>)}</section>;
 }
 
 export function ModulesAndQuick() {

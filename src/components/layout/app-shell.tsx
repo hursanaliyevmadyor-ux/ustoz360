@@ -68,7 +68,7 @@ function Sidebar() {
         {visible.some((m) => m.key === "ai") && <NavLink href="/ustoz-ai" icon={Brain} label="USTOZ AI" active={cur === "ai"} />}
         <NavLink href="/imtihon" icon={GraduationCap} label="Imtihon simulyatori" active={path === "/imtihon" || path.startsWith("/imtihon/")} />
         <NavLink href="/reyting" icon={Trophy} label="Ustozlar reytingi" active={path === "/reyting" || path.startsWith("/reyting/")} />
-        <NavLink href="/seminarlar" icon={CalendarDays} label="Seminarlar" active={path === "/seminarlar"} />
+        <NavLink href="/seminarlar" icon={CalendarDays} label="Seminarlar" active={path.startsWith("/seminarlar")} />
         <NavLink href="/dars" icon={Video} label="Jonli dars" active={path === "/dars"} />
         <p className="px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wider text-white/40">Modullar</p>
         {visible.filter((m) => m.key !== "ai").map((m) => <NavLink key={m.key} href={m.href} icon={m.icon} label={m.name} active={cur === m.key} />)}
@@ -88,7 +88,7 @@ function BottomNav() {
     { href: "/ustoz-ai", label: "O'rganish", icon: modules[0].icon, on: path.startsWith("/ustoz-ai") },
     { href: "/dars", label: "Dars", icon: Video, on: path === "/dars", live: true },
     { href: "/imtihon", label: "Imtihon", icon: GraduationCap, on: path === "/imtihon" || path.startsWith("/imtihon/") },
-    { href: "/reyting", label: "Reyting", icon: Trophy, on: path === "/reyting" || path.startsWith("/reyting/") },
+    { href: "/xizmatlar", label: "Xizmatlar", icon: Grid2x2, on: path === "/xizmatlar" },
     { href: "/profil", label: "Profil", icon: User, on: path.startsWith("/profil") },
   ];
   return (
@@ -188,9 +188,11 @@ function Breadcrumb() {
 function SearchDialog({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
   const [q, setQ] = React.useState("");
   const router = useRouter();
-  const { isAdmin } = useShell();
-  const pool = searchIndex.filter((s) => isAdmin || !s.href.startsWith("/admin"));
-  const res = pool.filter((s) => s.label.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+  const { isAdmin, pub } = useShell();
+  const pool = searchIndex.filter((s) => (isAdmin || !s.href.startsWith("/admin")) && pub?.modules?.[findAny(s.href)?.key ?? ""] !== false);
+  const norm = (v: string) => v.toLowerCase().replace(/[ʻ’‘ʼ'`´]/g, "").trim();
+  const words = norm(q).split(/\s+/).filter(Boolean);
+  const res = pool.filter((s) => words.every(w => norm(`${s.label} ${s.group} ${s.keywords ?? ""}`).includes(w))).slice(0, 12);
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setQ(""); }}>
       <DialogContent title="Qidirish" description="Sahifa va bo'limlar bo'yicha qidirish.">

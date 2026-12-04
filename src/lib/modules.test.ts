@@ -16,15 +16,15 @@ describe("modullar: o'xshash bo'limlar birlashtirilgan", () => {
     expect(tabs("toifa")).toEqual(["Umumiy", "Reja", "Hujjatlar"]);
     expect(tabs("market")).toEqual(["Katalog", "Kurslarim va xaridlar", "Muallif kabineti"]);
     expect(tabs("sinf")).toEqual(["Sinflar", "Tahlil va natijalar"]);
-    expect(tabs("bilimxona")).toEqual(["Kutubxona", "Hujjat bilan suhbat"]);
+    expect(tabs("bilimxona")).toEqual(["Kutubxona", "Hujjat bilan suhbat", "Fayl yuklash"]);
     expect(tabs("bepul")).toEqual(["Umumiy", "Mening AI obunalarim"]);
   });
   it("DARSYOR materiallari bitta tab ostida", () => {
     for (const p of ["/darsyor/materiallar", "/darsyor/test-generator", "/darsyor/korgazma", "/darsyor/baholash"]) expect(pathOf("darsyor", p).tab, p).toBe("/darsyor/materiallar");
     expect(pathOf("darsyor", "/darsyor/baholash").group?.label).toBe("Materiallar");
   });
-  it("fayl yuklash Kutubxona tabi ostida", () => {
-    expect(pathOf("bilimxona", "/bilimxona/yuklash")).toMatchObject({ tab: "/bilimxona" });
+  it("fayl yuklash bevosita tabda mavjud", () => {
+    expect(pathOf("bilimxona", "/bilimxona/yuklash")).toMatchObject({ tab: "/bilimxona/yuklash" });
   });
   it("yashirin sahifalarning guruhi har doim mavjud tabga ishora qiladi", () => {
     for (const m of modules) {

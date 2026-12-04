@@ -6,7 +6,7 @@ import { useQuery } from "@/lib/use-query";
 import type { MyRank } from "@/lib/ranking-client";
 import { MyRankCard } from "@/components/ranking/my-rank";
 import { Skeleton } from "@/components/ui/states";
-import { LiveLessonCta, ModulesAndQuick } from "@/components/layout/dashboard-bits";
+import { DailyActions, LiveLessonCta, ModulesAndQuick } from "@/components/layout/dashboard-bits";
 import { StatCard } from "@/components/layout/page";
 import { LineChart } from "@/components/charts/charts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +43,7 @@ export function LiveDashboard({ d }: { d: DashboardData }) {
         <Button asChild><Link href="/ustoz-ai/diagnostika"><Play className="h-4 w-4" />Test boshlash</Link></Button>
       </div>
 
+      <DailyActions />
       <LiveLessonCta />
 
       {d.announcements && d.announcements.length > 0 && (
