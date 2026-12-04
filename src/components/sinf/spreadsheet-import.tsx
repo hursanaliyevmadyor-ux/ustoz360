@@ -2,6 +2,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { reportXlsx } from "@/lib/class-report";
 export function SpreadsheetImport({classId,assessmentId,onSaved}:{classId:string;assessmentId?:string;onSaved:()=>void}){
   const ref=React.useRef<HTMLInputElement>(null);
   const [busy,setBusy]=React.useState(false);
@@ -11,5 +12,6 @@ export function SpreadsheetImport({classId,assessmentId,onSaved}:{classId:string
       const r=await fetch(`/api/sinf/${classId}/spreadsheet`,{method:"POST",body:form});const d=await r.json();if(!r.ok)throw Error(d.error);toast("success","Jadval saqlandi.");onSaved();
     }catch(e){toast("error",e instanceof Error?e.message:"Yuklash amalga oshmadi.");}finally{setBusy(false);if(ref.current)ref.current.value="";}
   }
-  return <div className="space-y-1"><input ref={ref} type="file" accept=".xlsx,.csv" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);}}/><Button type="button" variant="outline" size="sm" loading={busy} onClick={()=>ref.current?.click()}>Excel / CSV yuklash</Button><p className="text-xs text-muted-foreground">Ustunlar: Taxallus{assessmentId?", Ball":""}. Ism-familiya va telefon yozmang.</p></div>;
+  function template(){const rows=assessmentId?[["Taxallus","Ball"],["O-1",0]]:[["Taxallus"],["O-1"],["O-2"]];const url=URL.createObjectURL(new Blob([reportXlsx(rows) as BlobPart],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));const a=document.createElement("a");a.href=url;a.download="sinf-namuna.xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  return <div className="space-y-1"><input ref={ref} type="file" accept=".xlsx,.csv" hidden onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);}}/><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" loading={busy} onClick={()=>ref.current?.click()}>{assessmentId?"Ballar faylini yuklash":"O‘quvchilar ro‘yxatini yuklash"}</Button><Button type="button" variant="outline" size="sm" onClick={template}>Excel namuna</Button></div><p className="text-xs text-muted-foreground">XLSX yoki CSV. Ustunlar: Taxallus{assessmentId?", Ball":""}. Ism-familiya va telefon yozmang.</p></div>;
 }

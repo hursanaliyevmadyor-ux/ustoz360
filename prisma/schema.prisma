@@ -809,6 +809,7 @@ model ClassAssignment {
   assessmentId String @unique
   assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   questions Json
+  paperQuestion Int @default(0)
   expiresAt DateTime
   createdAt DateTime @default(now())
   invites ClassAssignmentInvite[]
@@ -821,6 +822,7 @@ model ClassAssignmentInvite {
   studentId String
   student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
   submittedAt DateTime?
+  answers Json?
   @@unique([assignmentId, studentId])
 }
 
