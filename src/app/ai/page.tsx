@@ -139,6 +139,7 @@ export default function Page() {
   const [me, setMe] = React.useState<Me>(null);
   const [anon, setAnon] = React.useState(false);
   const [status, setStatus] = React.useState<Status | null>(null);
+  const [statusError, setStatusError] = React.useState(false);
   const [chats, setChats] = React.useState<Chat[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [model, setModel] = React.useState<ModelKey>("free");
@@ -152,7 +153,12 @@ export default function Page() {
   const taRef = React.useRef<HTMLTextAreaElement>(null);
 
   const loadStatus = React.useCallback(() => {
-    fetch("/api/ai/status").then(async (r) => { if (r.status === 401) { setAnon(true); return; } if (r.ok) setStatus(await r.json()); }).catch(() => {});
+    setStatusError(false);
+    fetch("/api/ai/status", { cache: "no-store" }).then(async (r) => {
+      if (r.status === 401) { setAnon(true); return; }
+      if (!r.ok) throw new Error("status");
+      setStatus(await r.json());
+    }).catch(() => setStatusError(true));
   }, []);
   React.useEffect(() => {
     fetch("/api/me").then((r) => r.json()).then((d) => { if (d.user && d.user.onboarded === false) { router.replace("/royxat"); return; } setMe(d.user); if (!d.user) setAnon(true); }).catch(() => {});
@@ -166,8 +172,9 @@ export default function Page() {
 
   React.useEffect(() => {
     if (!status) return;
-    if (!status.free.configured && status.configured) setModel("claude");
-  }, [status]);
+    if (model === "free" && !status.free.configured && status.configured) setModel("claude");
+    if (model === "claude" && !status.configured && status.free.configured) setModel("free");
+  }, [status, model]);
   React.useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, busy]);
   React.useEffect(() => {
     const ta = taRef.current; if (!ta) return; ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 200) + "px";
@@ -343,6 +350,10 @@ export default function Page() {
 
         {!anon && (
           <div className="shrink-0 px-3 pb-4 pt-2 sm:px-6">
+            {statusError && <p role="alert" className="mx-auto mb-2 max-w-3xl text-sm">
+              AI xizmatlari holatini yuklab bo‘lmadi.{" "}
+              <button type="button" className="font-semibold underline" onClick={loadStatus}>Qayta tekshirish</button>
+            </p>}
             <form className="mx-auto max-w-3xl rounded-3xl border border-border bg-card p-3 shadow-pop" onSubmit={(e) => { e.preventDefault(); send(input); }}>
               <label htmlFor="ai-input" className="sr-only">Savolingiz</label>
               <textarea id="ai-input" ref={taRef} rows={1} value={input} onChange={(e) => setInput(e.target.value)} maxLength={4000} placeholder="Savolingizni yozing..."

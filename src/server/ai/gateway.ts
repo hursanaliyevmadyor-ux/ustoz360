@@ -135,12 +135,10 @@ export const lessonSchema = {
 // ---- Bepul AI: OpenAI-mos endpoint (masalan, o'zingiz joylagan FreeLLMAPI yoki boshqa shlyuz) ----
 /** Bir nechta bepul xizmat: FREE_LLM_*, FREE_LLM2_* ... FREE_LLM20_* (20 tagacha). Birinchisi xato bersa yoki limitga yetsa, keyingisi sinaladi. */
 type FreeProvider = { id: string; env: string; base: string; key: string; model: string };
-const FREE_SLOTS = ["", ...Array.from({ length: 19 }, (_, i) => String(i + 2))];
+import { readProvider } from "./provider-slots";
 /** `id` jurnal uchun: "free1" (FREE_LLM_*), "free2" (FREE_LLM2_*) ... Kalit emas, faqat slot raqami. */
-const freeProviders = (): FreeProvider[] => FREE_SLOTS.flatMap((n) => {
-  const base = process.env[`FREE_LLM${n}_BASE_URL`], key = process.env[`FREE_LLM${n}_API_KEY`];
-  return base && key ? [{ id: `free${n || "1"}`, env: `FREE_LLM${n}`, base: base.replace(/\/+$/, ""), key, model: process.env[`FREE_LLM${n}_MODEL`] || "auto" }] : [];
-});
+const freeProviders = (): FreeProvider[] => Array.from({ length: 20 }, (_, i) => readProvider(i + 1))
+  .filter((p): p is FreeProvider => p !== null);
 export const freeConfigured = () => freeProviders().length > 0;
 export const freeLimit = DEFAULT_FREE_AI_DAILY;
 

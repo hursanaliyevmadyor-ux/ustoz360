@@ -4,6 +4,7 @@ import { CheckCircle2, CircleSlash, Plug } from "lucide-react";
 import { adminModule } from "@/lib/modules";
 import { api } from "@/lib/admin-client";
 import { healthHint } from "@/lib/ai-hints";
+import { ProviderEditor } from "@/components/admin/provider-editor";
 import { useQuery } from "@/lib/use-query";
 import { QueryView } from "@/components/layout/query-view";
 import { PageHeader } from "@/components/layout/page";
@@ -205,6 +206,7 @@ function AiTab({ s, set, put, busy, integrations }: { s: SettingsMap; set: <K ex
   const a = s.ai;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
+      <ProviderEditor checks={h?.free ?? []}/>
       <Card><CardHeader><CardTitle>Limitlar va narx</CardTitle></CardHeader><CardContent className="space-y-4">
         <label className="flex min-h-11 items-center justify-between rounded-xl border border-border p-3.5 text-sm font-semibold">AI yoqilgan<Switch aria-label="AI yoqilgan" checked={a.enabled} onCheckedChange={(v) => set("ai", { ...a, enabled: v })} /></label>
         <label className="flex min-h-11 items-center justify-between rounded-xl border border-border p-3.5 text-sm font-semibold">Bepul AI yoqilgan<Switch aria-label="Bepul AI yoqilgan" checked={a.freeEnabled} onCheckedChange={(v) => set("ai", { ...a, freeEnabled: v })} /></label>
