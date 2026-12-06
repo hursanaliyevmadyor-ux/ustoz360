@@ -14,8 +14,8 @@ import { EmptyState } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 
 type Queue = { total: number; verified: number; remaining: number; percent: number; ids: string[] };
-type Q = { id: string; text: string; explanation: string; status: string; verified: boolean; source: string; sourceRef: string; topic: string; subject: string; reports: number; options: { letter: string; text: string; correct: boolean }[]; correct: number };
-type Action = { type: "approve" } | { type: "reject" } | { type: "fix"; correct: number; explanation: string };
+type Q = { id: string; text: string; explanation: string; status: string; verified: boolean; source: string; sourceRef: string; topic: string; subject: string; reports: number;messages:{id:string;reason:string}[]; options: { letter: string; text: string; correct: boolean }[]; correct: number };
+type Action = { type: "approve" } | { type: "reject" } | { type: "fix"; correct: number; explanation: string; regrade?:boolean };
 
 const STATUS: Record<string, string> = { DRAFT: "Qoralama", REVIEW: "Tekshiruvda", APPROVED: "Tasdiqlangan" };
 const TONE = { DRAFT: "neutral", REVIEW: "amber", APPROVED: "success" } as const;
@@ -30,7 +30,7 @@ export default function Page() {
   const [q, setQ] = React.useState<Q | null>(null);
   const [err, setErr] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const [fix, setFix] = React.useState<{ correct: number; explanation: string } | null>(null);
+  const [fix, setFix] = React.useState<{ correct: number; explanation: string;regrade?:boolean } | null>(null);
   const [handled, setHandled] = React.useState(0);
 
   const loadQueue = React.useCallback(async () => {
@@ -106,6 +106,7 @@ export default function Page() {
               <Badge variant={TONE[q.status as keyof typeof TONE] ?? "neutral"}>{STATUS[q.status] ?? q.status}</Badge>
               {q.verified && <Badge variant="success">Avval tekshirilgan</Badge>}
               {q.reports > 0 && <Badge variant="danger"><Flag className="h-3 w-3" aria-hidden />{q.reports} ta xato xabari</Badge>}
+              {!!q.messages.length&&<details className="w-full"><summary>Oxirgi murojaatlar va keltirilgan manbalar</summary><ul>{q.messages.map(m=><li className="whitespace-pre-line border-t py-2" key={m.id}>{m.reason}</li>)}</ul></details>}
               <span className="text-xs text-muted-foreground">{q.subject} · {q.topic}</span>
             </div>
             {q.sourceRef && <p className="mt-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><b>Manba izohi:</b> {q.sourceRef}</p>}
@@ -137,9 +138,10 @@ export default function Page() {
               <div className="mt-4 space-y-3">
                 <label className="block text-sm font-semibold" htmlFor="yangi-izoh">Izohni yangi javobga moslab yozing</label>
                 <Textarea id="yangi-izoh" value={fix.explanation} onChange={(e) => setFix({ ...fix, explanation: e.target.value })} maxLength={1500} className="min-h-40" />
+                <label className="block text-sm"><input type="checkbox" checked={!!fix.regrade} onChange={e=>setFix({...fix,regrade:e.target.checked})}/> Shu savol qatnashgan yakunlangan imtihonlarni joriy javob kalitlari bilan qayta baholash</label>
                 <p className="text-xs text-muted-foreground">Eski izoh eski javobga yozilgan. «To'g'ri javob: harf» qatori o'zi yangilanadi, qolganini o'zingiz moslang.</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="lg" loading={busy} disabled={fix.correct === q.correct && fix.explanation === q.explanation} onClick={() => void decide({ type: "fix", correct: fix.correct, explanation: fix.explanation })}><CheckCircle2 className="h-5 w-5" aria-hidden />Saqlash va tasdiqlash</Button>
+                  <Button size="lg" loading={busy} disabled={!fix.regrade&&fix.correct === q.correct && fix.explanation === q.explanation} onClick={() => void decide({ type: "fix", ...fix })}><CheckCircle2 className="h-5 w-5" aria-hidden />Saqlash va tasdiqlash</Button>
                   <Button size="lg" variant="ghost" onClick={() => setFix(null)}>Bekor qilish</Button>
                 </div>
               </div>

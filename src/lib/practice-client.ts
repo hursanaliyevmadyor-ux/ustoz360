@@ -44,6 +44,7 @@ export type Result = {
   next: { title: string; text: string; action: "errors" | "topic" | "map" | "skills"; topicId?: string; skills?: string[] };
   timing: { spentSec: number | null; limitSec: number | null; timedOut: boolean };
   flagged: number;
+  flaggedReview?: {id:string;text:string;options:{id:string;text:string;correct:boolean}[]}[];
   again: { kind: Kind; topicIds: string[]; difficulty: string; count: number; durationMin: number | null; variant: "old" | "new" | null; distribution: "equal" | "weak" | null };
 };
 

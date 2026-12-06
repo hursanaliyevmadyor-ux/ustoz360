@@ -109,7 +109,9 @@ function ErrorsPanel({ p }: { p: ErrorsProgress | null }) {
 export function TestSetup({ mode }: { mode: SetupMode }) {
   const cfg = SETUP[mode];
   const router = useRouter();
-  const wantedTopic = useSearchParams().get("topic");
+  const params = useSearchParams();
+  const wantedTopic = params.get("topic");
+  const shortPractice = mode === "timed" && params.get("minutes") === "15";
   const [data, setData] = React.useState<TopicsData | null>(null);
   const [err, setErr] = React.useState<{ text: string; anon: boolean } | null>(null);
   const [errors, setErrors] = React.useState<ErrorsProgress | null>(null);
@@ -119,8 +121,8 @@ export function TestSetup({ mode }: { mode: SetupMode }) {
   const [count, setCount] = React.useState(cfg.counts.includes(10) ? 10 : cfg.counts[0]);
   const [diff, setDiff] = React.useState("MIXED");
   const [timer, setTimer] = React.useState(false);
-  const [minutes, setMinutes] = React.useState(timeOptions(10)[1] ?? 15);
-  const [customTime, setCustomTime] = React.useState(false);
+  const [minutes, setMinutes] = React.useState(shortPractice ? 15 : (timeOptions(10)[1] ?? 15));
+  const [customTime, setCustomTime] = React.useState(shortPractice);
   const [variant, setVariant] = React.useState<"old" | "new">("old");
   const [distribution, setDistribution] = React.useState<"equal" | "weak">("equal");
   const [busy, setBusy] = React.useState(false);
@@ -145,9 +147,9 @@ export function TestSetup({ mode }: { mode: SetupMode }) {
       if (cfg.topic === "single") setTopicId(lastTopic && sub?.topics.some((t) => t.id === lastTopic) ? lastTopic : sub?.topics.find((t) => t.total > 0)?.id ?? sub?.topics[0]?.id ?? "");
       else if (cfg.topic === "single-or-all" && lastTopic && sub?.topics.some((t) => t.id === lastTopic) && (fromUrl || (d.last?.topicIds.length ?? 0) === 1)) setTopicId(lastTopic);
       if (cfg.topic === "multi") setMulti(d.last && d.last.topicIds.length > 1 ? d.last.topicIds.filter((i) => all.some((t) => t.id === i)) : []);
-      if (d.last) { if (cfg.counts.includes(d.last.count)) setCount(d.last.count); if (cfg.difficulty) setDiff(d.last.difficulty); }
+      if (d.last && !shortPractice) { if (cfg.counts.includes(d.last.count)) setCount(d.last.count); if (cfg.difficulty) setDiff(d.last.difficulty); }
     })();
-  }, [mode, wantedTopic, cfg.topic, cfg.counts, cfg.difficulty]);
+  }, [mode, wantedTopic, cfg.topic, cfg.counts, cfg.difficulty, shortPractice]);
 
   const changeCount = (n: number) => { setCount(n); if (!customTime) setMinutes(timeOptions(n)[1] ?? timeOptions(n)[0]); };
 

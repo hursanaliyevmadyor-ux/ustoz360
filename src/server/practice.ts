@@ -508,6 +508,9 @@ export async function practiceResult(userId: string, id: string) {
     approximate: total < 8, headline: headline(percent), topics: stats, skills, ...summarizeTopics(stats), wrong, next: nextStep(stats, wrong.length, skills),
     timing: { spentSec: spent, limitSec: cfg.durationSec, timedOut: !!(cfg.durationSec && spent !== null && spent >= cfg.durationSec) },
     flagged: Object.keys(cfg.flags).length,
+    flaggedReview: s.status==="IN_PROGRESS"?[]:answers.filter(a=>cfg.flags[a.questionId]).map(a=>({
+      id:a.questionId,text:a.question.text,options:a.question.options.map(o=>({id:o.id,text:o.text,correct:o.isCorrect})),
+    })),
     again: { kind: cfg.kind, topicIds: cfg.topicIds, difficulty: cfg.difficulty, count: cfg.requested, durationMin: cfg.durationSec ? Math.round(cfg.durationSec / 60) : null, variant: cfg.variant, distribution: cfg.distribution },
   };
 }
@@ -584,18 +587,20 @@ export async function knowledgeMap(userId: string) {
     const state = masteryState({ total: x?.total ?? 0, correct: x?.correct ?? 0, openErrors: open.get(t.id) ?? 0, nonEasyCorrect: hard.get(t.id) ?? 0 });
     return {
       topicId: t.id, name: t.name, subject: t.subject.name, correct: x?.correct ?? 0, total: x?.total ?? 0, openErrors: open.get(t.id) ?? 0,
+      updatedAt: x?.updatedAt?.toISOString() ?? null,
       state, label: MASTERY_LABEL[state], hint: MASTERY_HINT[state],
     };
   });
 }
 
 // ---------- "Savolda xato bor" ----------
-export async function reportQuestion(userId: string, questionId: string, reason: string) {
+export async function reportQuestion(userId: string, questionId: string, reason: string,reference?:string) {
   const q = await db.question.findUnique({ where: { id: questionId }, select: { id: true } });
   if (!q) throw new ApiError(404, "Savol topilmadi.");
   const dup = await db.questionReport.findFirst({ where: { userId, questionId } });
   if (dup) return { ok: true, already: true };
-  await db.questionReport.create({ data: { userId, questionId, reason: reason.slice(0, 500) } });
+  const message=reason.slice(0,500)+(reference?"\nManba: "+reference.slice(0,400):"");
+  await db.questionReport.create({ data: { userId, questionId, reason:message } });
   return { ok: true, already: false };
 }
 

@@ -67,6 +67,32 @@ export function TestRunner() {
   const item = view?.items[idx];
   const deferred = view?.policy === "deferred";
   const answered = !!item?.answer;
+  const activeQuestion = view?.status==="IN_PROGRESS"&&!result&&!finishing&&!expired?item?.id:null;
+  const [times,setTimes]=React.useState<Record<string,number>>({});
+  React.useEffect(()=>{
+    if(!activeQuestion)return;
+    const key="ustoz360-question-time:"+id;
+    let start:number|null=null;
+    function sync(){
+      stop();
+      if(document.visibilityState==="visible"&&document.hasFocus())start=performance.now();
+    }
+    function stop(){
+      if(start===null)return;
+      const delta=performance.now()-start;
+      start=null;
+      try{
+        const saved=JSON.parse(sessionStorage.getItem(key)??"{}") as Record<string,number>;
+        saved[activeQuestion!]=(Number(saved[activeQuestion!])||0)+delta;
+        sessionStorage.setItem(key,JSON.stringify(saved));
+        setTimes(saved);
+      }catch{ /* Brauzer xotirasi yopiq bo‘lsa test ishlashda davom etadi. */ }
+    }
+    sync();
+    document.addEventListener("visibilitychange",sync);
+    window.addEventListener("focus",sync);window.addEventListener("blur",stop);window.addEventListener("pagehide",stop);
+    return ()=>{stop();document.removeEventListener("visibilitychange",sync);window.removeEventListener("focus",sync);window.removeEventListener("blur",stop);window.removeEventListener("pagehide",stop);};
+  },[activeQuestion,id]);
 
   // Javobdan keyin tushuntirish paneli ekranga olib chiqiladi va klaviatura fokusi unga o'tadi.
   React.useEffect(() => {
@@ -189,7 +215,7 @@ export function TestRunner() {
   if (result) {
     const a = result.again;
     return (
-      <PracticeResults r={result} againBusy={again === "again"} nextBusy={again === "next"}
+      <><PracticeResults r={result} againBusy={again === "again"} nextBusy={again === "next"}
         onAgain={() => void startAgain({
           kind: a.kind, ...(a.kind !== "errors" && a.topicIds.length > 0 && { topicIds: a.topicIds }), difficulty: a.difficulty, count: a.count,
           ...(a.durationMin && { durationMin: a.durationMin }), ...(a.variant && { variant: a.variant }), ...(a.distribution && { distribution: a.distribution }),
@@ -200,6 +226,8 @@ export function TestRunner() {
           else if (result.next.action === "skills") void startAgain({ kind: "topic", skills: result.next.skills, count: 10 }, "next");
           else void startAgain({ kind: "topic", topicIds: result.next.topicId ? [result.next.topicId] : [], count: 10 }, "next");
         }} />
+        {Object.keys(times).length>0&&<details className="mx-auto mt-4 max-w-4xl rounded-xl border p-4"><summary>Shu oynada har savolga sarflangan faol vaqt</summary><ol>{view.items.map((q,i)=><li key={q.id}>{i+1}-savol · {times[q.id]===undefined?"O‘lchanmagan":Math.round(times[q.id]/1000)+" soniya"}</li>)}</ol></details>}
+      </>
     );
   }
   if (expired) return <EmptyState title="Vaqt tugadi" text="Bu mashqda javob berilmagan, shuning uchun natija yo'q. Yangisini boshlang." action={<Button asChild><Link href="/ustoz-ai/testlar">Testlar</Link></Button>} />;

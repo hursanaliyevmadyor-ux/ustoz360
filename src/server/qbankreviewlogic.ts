@@ -11,7 +11,7 @@ export const reviewAction = z.discriminatedUnion("type", [
   /** Javob to'g'ri: savol tasdiqlanadi va «tekshirilgan» deb belgilanadi. */
   z.object({ type: z.literal("approve") }),
   /** Javob noto'g'ri: to'g'ri variant va izoh o'zgartirilib, tasdiqlanadi. */
-  z.object({ type: z.literal("fix"), correct: z.number().int().min(0).max(5), explanation: z.string().trim().min(10, "Izoh kamida 10 belgi bo'lsin").max(1500) }),
+  z.object({ type: z.literal("fix"), correct: z.number().int().min(0).max(5), explanation: z.string().trim().min(10, "Izoh kamida 10 belgi bo'lsin").max(1500), regrade:z.boolean().optional() }),
   /** Savol yaroqsiz: rad etiladi va imtihondan olinadi. */
   z.object({ type: z.literal("reject") }),
   /** Belgini qaytarib olish (qayta tekshirish uchun). */

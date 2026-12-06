@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/states";
 import { DemoMap } from "./demo";
 
 type State = "NEW" | "LEARNING" | "REINFORCING" | "STABLE";
-type T = { topicId: string; name: string; subject: string; correct: number; total: number; openErrors: number; state: State; label: string; hint: string };
+type T = { topicId: string; name: string; subject: string; correct: number; total: number; openErrors: number; state: State; label: string; hint: string; updatedAt: string | null };
 
 /** Holat belgisi rang bilan birga ikonka va matn bilan ham beriladi (faqat rangga tayanilmaydi). */
 const META: Record<State, { icon: React.ElementType; tone: string; order: number }> = {
@@ -52,7 +52,8 @@ function Live({ topics }: { topics: T[] }) {
                     {pct !== null && <div><dt className="inline">To'g'ri: </dt><dd className="inline font-bold text-foreground">{pct}%</dd></div>}
                     {t.openErrors > 0 && <div><dt className="inline">Ochiq xato: </dt><dd className="inline font-bold text-foreground">{t.openErrors}</dd></div>}
                   </dl>
-                  <Button asChild variant="outline" size="sm" className="mt-3 self-start"><Link href={`/ustoz-ai/mashq/sozlash?kind=topic&topic=${t.topicId}`}>Mashq qilish</Link></Button>
+                  {t.updatedAt&&<p className="mt-2 text-xs text-muted-foreground">Oxirgi natija yangilangan kun · {new Date(t.updatedAt).toLocaleDateString("uz-UZ",{timeZone:"Asia/Tashkent"})}</p>}
+                  <Button asChild variant="outline" size="sm" className="mt-3 self-start"><Link href={`/ustoz-ai/mashq/sozlash?kind=topic&topic=${t.topicId}`}>{t.state==="NEW"?"Birinchi mashqni boshlash":t.state==="STABLE"?"Mavzuni takrorlash":"Mavzuni mustahkamlash"}</Link></Button>
                 </Card>
               );
             })}

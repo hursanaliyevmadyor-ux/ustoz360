@@ -63,13 +63,14 @@ export function AIExplanationPanel({ item, aiAvailable, entries, loadingMode, er
   const a = item.answer!;
   const [reporting, setReporting] = React.useState(false);
   const [reason, setReason] = React.useState("");
+  const [reference,setReference]=React.useState("");
   const [reported, setReported] = React.useState<string | null>(null);
   const [mistakeAsk, setMistakeAsk] = React.useState(false);
   const [why, setWhy] = React.useState("");
 
   const sendReport = async () => {
-    const r = await call("/api/practice/report", "POST", { questionId: item.id, reason });
-    setReported(r.ok ? "Rahmat! Xabaringiz tekshirish uchun qabul qilindi." : r.error);
+    const r = await call<{already:boolean}>("/api/practice/report", "POST", { questionId: item.id, reason,reference });
+    setReported(r.ok ? (r.data.already?"Bu savol bo‘yicha murojaatingiz avval yuborilgan.":"Murojaatingiz adminga yuborildi.") : r.error);
     if (r.ok) { setReporting(false); setReason(""); }
   };
 
@@ -125,6 +126,7 @@ export function AIExplanationPanel({ item, aiAvailable, entries, loadingMode, er
         {reported ? <p className="text-xs text-muted-foreground">{reported}</p> : reporting ? (
           <div>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} aria-label="Savoldagi xato haqida" className="w-full resize-none rounded-lg border border-border bg-background p-2 text-sm" placeholder="Qanday xato bor? (kamida 3 belgi)" />
+            <label className="block text-sm">Manba (ixtiyoriy)<input className="block w-full rounded border p-2" maxLength={400} placeholder="Kitob nomi va sahifa yoki havola" value={reference} onChange={e=>setReference(e.target.value)}/></label>
             <div className="mt-1.5 flex gap-2"><Button size="sm" disabled={reason.trim().length < 3} onClick={() => void sendReport()}>Yuborish</Button><Button size="sm" variant="ghost" onClick={() => setReporting(false)}>Bekor qilish</Button></div>
           </div>
         ) : <button type="button" onClick={() => setReporting(true)} className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground"><Flag className="h-3.5 w-3.5" aria-hidden />Savolda xato bor</button>}

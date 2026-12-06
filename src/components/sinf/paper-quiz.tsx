@@ -6,6 +6,7 @@ import { useQuery } from "@/lib/use-query";
 import { api } from "@/lib/admin-client";
 import { cardPayload,LETTERS } from "@/lib/qr-card";
 import { reportXlsx } from "@/lib/class-report";
+import { questionTally } from "@/lib/paper-count";
 
 type Data={title:string;expiresAt:string;paperQuestion:number;compatible:boolean;questions:{text:string;options:string[];correct:number[]}[];students:{code:string;alias:string;submitted:boolean;answers:number[][]|null}[]};
 type Draft=Record<string,number[]>;
@@ -19,6 +20,7 @@ function printCards(data:Data){
 export function PaperQuiz({classId,assignmentId,onSaved}:{classId:string;assignmentId:string;onSaved:()=>void}){
   const path=`/api/sinf/${classId}/assignments/${assignmentId}/paper`,q=useQuery<Data>(path);
   const key=`u360-paper-${assignmentId}`;
+  const [notes,setNotes]=React.useState<Record<string,string>>(()=>{try{return JSON.parse(sessionStorage.getItem(key+"-notes")??"{}")??{};}catch{return {};}});
   const [draft,setDraft]=React.useState<Draft>(()=>{try{const value=JSON.parse(sessionStorage.getItem(key)??"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{};}catch{return {};}});
   const [index,setIndex]=React.useState(0),[message,setMessage]=React.useState(""),[busy,setBusy]=React.useState(false),[camera,setCamera]=React.useState(false);
   const video=React.useRef<HTMLVideoElement>(null),stream=React.useRef<MediaStream|null>(null),projector=React.useRef<Window|null>(null),alive=React.useRef(true);
@@ -37,9 +39,25 @@ export function PaperQuiz({classId,assignmentId,onSaved}:{classId:string;assignm
   async function scan(){if(!data||!video.current?.videoWidth)return;setBusy(true);try{const {readQrFrame}=await import("@/lib/qr-frame");const v=video.current,c=document.createElement("canvas");const scale=Math.min(1,1800/v.videoWidth);c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);const ctx=c.getContext("2d",{willReadFrequently:true})!;ctx.drawImage(v,0,0,c.width,c.height);const image=ctx.getImageData(0,0,c.width,c.height);const found=Object.fromEntries(Object.entries(readQrFrame(image.data,c.width,c.height)).filter(([code])=>data.students.some(s=>s.code===code&&!s.submitted)));
     setDraft(old=>{const out={...old};for(const [code,n] of Object.entries(found)){const a=Array.from({length:data.questions.length},(_,i)=>old[code]?.[i]??-1);a[index]=n;out[code]=a;}return out;});setMessage(`${Object.keys(found).length} ta kartochka o‘qildi. Jadvalni tekshiring; qolganlarini qayta skanerlang.`);
   }catch{setMessage("Skanerlash amalga oshmadi. Qayta urinib ko‘ring.");}finally{setBusy(false);}}
-  async function save(){if(!data)return;const rows=data.students.filter(s=>!s.submitted&&draft[s.code]?.some(n=>n>=0)).map(s=>({code:s.code,answers:draft[s.code]}));if(!rows.length)return;if(!window.confirm(`${rows.length} o‘quvchining javoblari yakunlansinmi? Belgilanmagan savollar 0 ball.`))return;setBusy(true);const r=await api(path,"POST",{rows});setBusy(false);if(!r.ok){setMessage(r.error);q.reload();return;}setMessage("Javoblar saqlandi va avtomatik baholandi.");setDraft({});q.reload();onSaved();}
+  async function save(){
+    if(!data)return;
+    const students=data.students.filter(s=>!s.submitted&&draft[s.code]?.some(n=>n>=0));
+    if(!students.length){setMessage("Avval kamida bitta javobni qayd eting.");return;}
+    const gaps=students.flatMap(s=>{
+      const numbers=data.questions.flatMap((_,i)=>draft[s.code]?.[i]>=0?[]:[i+1]);
+      return numbers.length ? [s.alias+" — savol "+numbers.join(", ")] : [];
+    });
+    const warning=gaps.length ? ["Qayd etilmagan javoblar",...gaps,"Bu savollarga 0 ball beriladi. Qayta skanerlash uchun bekor qiling."].join("\n") : "";
+    if(!window.confirm(warning+"\n"+students.length+" o‘quvchining bahosi saqlansinmi?"))return;
+    setBusy(true);
+    const r=await api(path,"POST",{rows:students.map(s=>({code:s.code,answers:draft[s.code]}))});
+    setBusy(false);
+    if(!r.ok){setMessage(r.error);q.reload();return;}
+    setMessage("Javoblar saqlandi va avtomatik baholandi.");setDraft({});q.reload();onSaved();
+  }
   function exportAnswers(only?:string){if(!data)return;const format=(a:number[]|undefined)=>a?.slice().sort((a,b)=>a-b).map(label).join(", ")||"—";const keys=data.questions.map(q=>format(q.correct));const rows:(string|number)[][]=[["Taxallus",...keys.map((_,i)=>`Savol ${i+1}`),"Ball"],["To‘g‘ri javob",...keys,keys.length]];for(const s of data.students.filter(s=>!only||s.code===only)){const answers=s.submitted?s.answers: draft[s.code]?.map(n=>n<0?[]:[n]);const letters=data.questions.map((_,i)=>format(answers?.[i]));rows.push([s.alias,...letters,answers?letters.filter((v,i)=>v===keys[i]).length:"—"]);}download(rows);}
   if(!data)return <p role="status">{q.error??"Yuklanmoqda…"}</p>;
+  const tally=questionTally(data.students,draft,index);
   return <section className="space-y-3 rounded-xl border p-3">
     <h3 className="font-bold">QR kartochkali jonli test</h3>
     <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={()=>exportAnswers()}>Barcha javoblar — Excel</Button><Button variant="outline" onClick={q.reload}>Natijalarni yangilash</Button></div>
@@ -49,7 +67,15 @@ export function PaperQuiz({classId,assignmentId,onSaved}:{classId:string;assignm
       <video ref={video} muted playsInline className={camera?"w-full rounded-lg bg-black":"hidden"}/>
       <div className="flex flex-wrap gap-2">{camera?<><Button loading={busy} onClick={scan}>Bir kadrni skanerlash</Button><Button variant="outline" onClick={stop}>Kamerani yopish</Button></>:<Button onClick={start}>Telefon kamerasini ochish</Button>}</div>
       <p className="text-sm">Kartochkalarni to‘liq ko‘rinadigan qilib tuting. Kamera tasviri serverga yuborilmaydi. O‘qilmagan kartochkalarni yana skanerlang.</p>
-      <p className="font-semibold">Bu savol: {data.students.filter(s=>s.submitted||draft[s.code]?.[index]>=0).length}/{data.students.length} javob</p>
+      <p className="font-semibold">Bu savolga {data.students.length} o‘quvchidan {tally.answered} tasi javob berdi.</p>
+      <ul>{tally.counts.map((n,i)=><li key={i}>{LETTERS[i]} · {n} ta{question?.correct.includes(i)?" · to‘g‘ri javob":""}
+        {n>0&&!question?.correct.includes(i)&&<label className="block text-sm">Bu variantni tanlashga nima sabab bo‘lishi mumkin?
+          <input className="block w-full rounded border p-2" maxLength={300} placeholder="Ustozning shu oynadagi izohi" value={notes[index+"-"+i]??""} onChange={e=>{
+            const next={...notes,[index+"-"+i]:e.target.value};setNotes(next);
+            try{sessionStorage.setItem(key+"-notes",JSON.stringify(next));}catch{setMessage("Izohni qurilmada saqlab bo‘lmadi.");}
+          }}/></label>}</li>)}</ul>
+      {tally.missing.length>0&&<details><summary>Javobi qayd etilmagan ({tally.missing.length})</summary><p>{tally.missing.join(", ")}</p></details>}
+      {tally.unknown.length>0&&<p>Javob tafsiloti saqlanmagan eski natijalar · {tally.unknown.length}</p>}
     </>}
     <div className="max-h-80 overflow-auto">{data.students.map(s=><div key={s.code} className="flex flex-wrap items-center gap-1 border-b py-2"><span className="mr-auto">{s.alias}</span>{s.submitted?<span>Yakunlangan</span>:data.compatible&&LETTERS.map((letter,i)=><Button key={letter} size="sm" disabled={busy} variant={draft[s.code]?.[index]===i?"primary":"outline"} onClick={()=>mark(s.code,i)}>{letter}</Button>)}<Button size="sm" variant="ghost" onClick={()=>exportAnswers(s.code)}>Excel</Button></div>)}</div>
     {data.compatible&&<Button loading={busy} onClick={save} disabled={new Date(data.expiresAt)<=new Date()}>Yakunlash va baholash</Button>}

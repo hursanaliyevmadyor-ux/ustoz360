@@ -65,6 +65,7 @@ export default function Page() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
+        {home&&home.approved>0&&<Button asChild><Link href="/ustoz-ai/testlar/sozlash?mode=timed&minutes=15">15 daqiqalik mashq</Link></Button>}
         <Button asChild variant="outline"><Link href="/ustoz-ai/testlar/tarix"><History className="h-4 w-4" aria-hidden />Mashqlar tarixi</Link></Button>
         {home && home.history[0] && <p className="text-sm text-muted-foreground">Oxirgi natija: <b className="text-foreground">{KIND_LABEL[home.history[0].kind]}, {home.history[0].score} / {home.history[0].total}</b></p>}
       </div>

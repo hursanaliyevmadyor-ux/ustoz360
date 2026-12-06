@@ -20,6 +20,8 @@ export default function Page() {
   const [anon, setAnon] = React.useState(false);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [err, setErr] = React.useState("");
+  const [track,setTrack]=React.useState("");
+  const exams=items?.filter(it=>it.questionCount>0&&(!track||it.directionLabel===track));
 
   React.useEffect(() => {
     fetch("/api/exam").then(async (r) => {
@@ -52,6 +54,14 @@ export default function Page() {
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Haqiqiy sinovga tayyormisiz?</h1>
         <p className="mt-1.5 text-muted-foreground">Bilimingizni imtihon sharoitida sinang, natijalaringizni tahlil qiling va reytingdagi o&apos;rningizni kuzating.</p>
       </header>
+      {items&&<section className="mb-5 space-y-2"><label className="block font-bold">Tayyorgarlik yo‘nalishi
+        <select className="ml-2 rounded border bg-card p-2" value={track} onChange={e=>setTrack(e.target.value)}>
+          <option value="">Barcha sinovlar</option>
+          {Array.from(new Set(["Attestatsiya","Milliy sertifikat",...items.flatMap(it=>it.directionLabel?[it.directionLabel]:[])])).map(name=><option key={name}>{name}</option>)}
+        </select></label>
+        {track==="Attestatsiya"&&<Link className="text-primary underline" href="/toifa/yol-xaritasi">Toifa olish uchun yo‘l xaritasini ochish</Link>}
+        {track==="Milliy sertifikat"&&<Link className="text-primary underline" href="/ustoz-ai/bilim-xaritasi">Fan mavzulari bo‘yicha tayyorgarlikni tekshirish</Link>}
+      </section>}
 
       {summary && (
         <section aria-label="Sizning natijalaringiz" className="mb-6 grid gap-3 sm:grid-cols-3">
@@ -95,11 +105,11 @@ export default function Page() {
         </CardContent></Card>
       ) : items === null && !err ? (
         <p className="text-sm text-muted-foreground">Yuklanmoqda...</p>
-      ) : items && items.length === 0 ? (
+      ) : exams && exams.length === 0 ? (
         <Card className="max-w-xl"><CardContent><p className="font-bold">Hozircha imtihonlar yo'q</p><p className="text-sm text-muted-foreground">Yangi imtihonlar tez orada qo'shiladi.</p></CardContent></Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {items?.map((it) => {
+          {exams?.map((it) => {
             const K = KIND[it.kind] ?? KIND.TEST;
             return (
               <Card key={it.slug} className="flex flex-col p-5">

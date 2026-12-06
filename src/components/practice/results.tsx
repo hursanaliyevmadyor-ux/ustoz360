@@ -44,6 +44,7 @@ export function TopicProgressCard({ title, icon: Icon, tone, items, empty }: { t
 /** Natijalar paneli: "Bugungi natijangiz". Natija taxminiy ekanini ochiq aytadi, bitta to'g'ri javob = o'zlashtirish deb ko'rsatmaydi. */
 export function PracticeResults({ r, againBusy, onAgain, onNext, nextBusy }: { r: Result; againBusy: boolean; onAgain: () => void; onNext: () => void; nextBusy: boolean }) {
   const [showWrong, setShowWrong] = React.useState(false);
+  const [retry,setRetry]=React.useState<Record<string,string>>({});
   const note = r.percent >= 80 ? "Ajoyib natija!" : r.percent >= 50 ? "Yaxshi natija!" : "Hali yo'lning boshida";
   const noteText = r.percent >= 80 ? "Siz bu mavzularni yaxshi tushunyapsiz. Davom eting va vaqti-vaqti bilan qayta tekshirib turing."
     : r.percent >= 50 ? "Asosiy fikrlarni tushunibsiz. Xatolar ustida ishlab, natijani mustahkamlang."
@@ -91,6 +92,11 @@ export function PracticeResults({ r, againBusy, onAgain, onNext, nextBusy }: { r
           <Button variant="outline" size="sm" className="mt-3 self-start" loading={nextBusy} onClick={onNext}>{r.next.action === "map" ? "Xaritani ochish" : "Boshlash"}<ArrowRight className="h-4 w-4" aria-hidden /></Button>
         </Card>
       </div>
+      {!!r.flaggedReview?.length&&<details className="mt-3 rounded-xl border p-4"><summary>Taxmin bilan javob berilgan savollarni takrorlash ({r.flaggedReview.length})</summary>
+        {r.flaggedReview.map(q=><fieldset key={q.id} className="mt-3 space-y-1"><legend className="font-bold">{q.text}</legend>
+          {q.options.map(o=><label key={o.id} className="block"><input type="radio" name={q.id} checked={retry[q.id]===o.id} onChange={()=>setRetry(prev=>({...prev,[q.id]:o.id}))}/> {o.text}</label>)}
+          {retry[q.id]&&<p role="status">{q.options.find(o=>o.id===retry[q.id])?.correct?"To‘g‘ri.":"Yana bir bor urinib ko‘ring."}</p>}</fieldset>)}
+      </details>}
 
       {r.skills.length > 0 && (
         <Card className="mt-3 p-4">

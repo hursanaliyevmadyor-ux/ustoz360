@@ -93,7 +93,7 @@ export function QuestionFlag({ flagged, onToggle, disabled }: { flagged: boolean
   return (
     <button type="button" onClick={onToggle} disabled={disabled} aria-pressed={flagged}
       className={cn("inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors duration-150", flagged ? "border-amber/50 bg-amber/15 text-warning" : "border-border bg-card hover:bg-muted")}>
-      <Flag className="h-4 w-4" aria-hidden />{flagged ? "Belgi olib tashlash" : "Belgilab qo'yish"}
+      <Flag className="h-4 w-4" aria-hidden />{flagged ? "Taxmin belgisini olib tashlash" : "Taxmin qildim · takrorlashga belgilash"}
     </button>
   );
 }

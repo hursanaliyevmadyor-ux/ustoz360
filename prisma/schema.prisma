@@ -806,6 +806,9 @@ model AssessmentScore {
 
 model ClassAssignment {
   id String @id @default(cuid())
+  originalId String?
+  original ClassAssignment? @relation("AssignmentRetests",fields:[originalId],references:[id],onDelete:SetNull)
+  retests ClassAssignment[] @relation("AssignmentRetests")
   assessmentId String @unique
   assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   questions Json
@@ -813,6 +816,7 @@ model ClassAssignment {
   expiresAt DateTime
   createdAt DateTime @default(now())
   invites ClassAssignmentInvite[]
+  @@index([originalId])
 }
 
 model ClassAssignmentInvite {
