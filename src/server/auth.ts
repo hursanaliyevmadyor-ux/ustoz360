@@ -15,8 +15,8 @@ const hmac = (v: string) => createHmac("sha256", secret()).update(v).digest("hex
 export const signValue = hmac;
 
 export class ApiError extends Error {
-  /** `code` — frontend xabar matniga tayanmasdan holatni ajratishi uchun (masalan "unverified"). */
-  constructor(public status: number, message: string, public code?: string) { super(message); }
+  /** `code` — frontend xabar matniga tayanmasdan holatni ajratishi uchun (masalan "unverified"). `extra` — javobga qo'shiladigan maydonlar (masalan ochiq buyurtma id'si). */
+  constructor(public status: number, message: string, public code?: string, public extra?: Record<string, unknown>) { super(message); }
 }
 
 const MAX_FAILED_LOGINS = 5;          // har email uchun 15 daqiqada

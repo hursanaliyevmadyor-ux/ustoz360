@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, BrainCircuit, CalendarDays, ClipboardList, FileBarChart, Layers, LayoutDashboard, Library, Megaphone, ScrollText, Settings, Users, Wallet, FlaskConical, Boxes, Compass, FileCheck2, Trophy, type LucideIcon } from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, CalendarDays, ClipboardList, FileBarChart, Layers, LayoutDashboard, Library, Megaphone, Package, Receipt, ScrollText, Settings, Store, Users, Wallet, FlaskConical, Boxes, Compass, FileCheck2, Trophy, type LucideIcon } from "lucide-react";
 
 /** Admin saytining menyusi: yo'nalishlar bo'yicha guruhlangan. Admin bu yerdan hamma bo'limni tekshiradi va o'zgartiradi. */
 export type AdminItem = { href: string; label: string; icon: LucideIcon; hint?: string };
@@ -30,6 +30,9 @@ export const ADMIN_NAV: AdminGroup[] = [
   ] },
   { title: "Savdo", items: [
     { href: "/admin/kurslar", label: "Kurslar", icon: BookOpen },
+    { href: "/admin/sotuvchilar", label: "Sotuvchilar", icon: Store, hint: "Material sotuvchi arizalari va bo'limni yoqish" },
+    { href: "/admin/materiallar", label: "Materiallar", icon: Package, hint: "Sotuvchi materiallarini tekshirish va narxni tasdiqlash" },
+    { href: "/admin/materiallar/buyurtmalar", label: "Material buyurtmalari", icon: Receipt, hint: "Xaridorlar cheklarini tekshirish va tasdiqlash" },
     { href: "/admin/tolovlar", label: "To'lovlar", icon: Wallet },
   ] },
   { title: "Tizim", items: [
@@ -51,6 +54,10 @@ export const MANAGE_LINKS: { prefix: string; href: string; label: string }[] = [
   { prefix: "/imtihon", href: "/admin/imtihonlar", label: "Imtihonlarni boshqarish" },
   { prefix: "/darsyor", href: "/admin/modullar", label: "DARSYOR boshqaruvi" },
   { prefix: "/toifa", href: "/admin/rasmiy", label: "Rasmiy ma'lumotlarni boshqarish" },
+  { prefix: "/market/materiallar", href: "/admin/sotuvchilar", label: "Material sotuvchilarini boshqarish" },
+  { prefix: "/market/buyurtmalar", href: "/admin/materiallar/buyurtmalar", label: "Material buyurtmalarini boshqarish" },
+  { prefix: "/market/sotuvchi/materiallar", href: "/admin/materiallar", label: "Materiallarni tekshirish" }, // «/market/sotuvchi» dan oldin: aniqroq yo'l birinchi mos keladi
+  { prefix: "/market/sotuvchi", href: "/admin/sotuvchilar", label: "Material sotuvchilarini boshqarish" },
   { prefix: "/market", href: "/admin/kurslar", label: "Kurslarni boshqarish" },
   { prefix: "/sinf", href: "/admin/modullar", label: "SINF boshqaruvi" },
   { prefix: "/bilimxona", href: "/admin/kutubxona", label: "Kutubxonani boshqarish" },

@@ -20,7 +20,7 @@ type Data = {
   courses: { id: string; title: string; subject: string; kind: string; accessUrl: string | null; lessonCount: number; grantedAt: string }[];
 };
 const ST: Record<string, { t: string; v: "success" | "amber" | "danger" | "neutral" | "blue" }> = {
-  PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" },
+  PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" }, REVIEW: { t: "Tekshiruvda", v: "amber" }, EXPIRED: { t: "Muddati tugadi", v: "neutral" },
 };
 
 /** Sotib olingan kurslar va to'lov tarixi bitta bo'limda (faqat serverda tasdiqlangan to'lovdan keyin kirish ochiladi). */

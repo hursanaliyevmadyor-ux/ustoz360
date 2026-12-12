@@ -8,3 +8,5 @@ next-env.d.ts
 !.env.example
 netlify-env.txt
 .tmp-*
+# Mahalliy ishlab chiqishda fayl ombori (STORAGE_LOCAL_DIR): yuklangan fayllar repoga tushmasin.
+.data

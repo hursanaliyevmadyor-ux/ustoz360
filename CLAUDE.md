@@ -18,6 +18,7 @@ O'qituvchilar platformasi: diagnostika va testlar, USTOZ AI, imtihon simulyatori
 - Shaxsiy ma'lumotni (foydalanuvchi emaili, ismi) tashqi xizmatga, commit matniga, hujjatga yozmang.
 - PowerShell skriptlarida faqat ASCII. Eski `Islomchik04/Anoramahkamova.uz` repo'si yo'q: ishlatmang.
 - Commit matnida model nomi yozilmaydi; oxiriga sessiya ko'rsatgan `Co-Authored-By` va `Claude-Session` qatorlari qo'yiladi. Nusxa ko'chirilgan yangi akkauntda ularni o'sha akkaunt sessiyasiga mosla.
+- **Baza qoidasi (RLS):** har yangi jadvalning SQL'iga (migration va `prisma/supabase-update-*.sql`) `ALTER TABLE "<Jadval>" ENABLE ROW LEVEL SECURITY;` qo'shiladi, siyosat (policy) yo'q: brauzerdan Supabase API orqali kirish ataylab yopiq, ilova esa Prisma bilan baza egasi roli orqali ulanadi. `QuestionReport` da bu unutilgan edi (2026-12-03 da tuzatildi: `20261203100000_security_fixes`). Yangi funksiya yozsangiz `SET search_path = ''` qo'shing. Tekshiruv: Supabase `list_tables` da hamma jadvalda `rls_enabled: true` bo'lsin.
 
 ## Ish tartibi
 1. Yangi ish: `main` dan `feature/<qisqa-nom>` shoxi. Kod, testlar, `docs/` yangilanadi.
