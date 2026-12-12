@@ -1,3 +1,4 @@
+import { chargeFor } from "./wallet";
 import { randomInt } from "node:crypto";
 import { ApiError } from "./auth";
 import { db } from "./db";
@@ -147,7 +148,8 @@ export async function startAttempt(userId: string, slug: string) {
     if (q.type !== "CHOICE") return { q: q.id };
     return { q: q.id, perm: shuffled(asStrings(q.options).map((_, k) => k)) };
   });
-  const at = await db.examAttempt.create({ data: { userId, examId: exam.id, endsAt: new Date(Date.now() + exam.durationMin * 60_000), order } });
+  // UC faqat yangi urinish uchun (davom ettirish bepul); hamyon yopiq yoki narx yo'q bo'lsa bepul.
+  const at = await chargeFor(userId, "exam_sim", () => db.examAttempt.create({ data: { userId, examId: exam.id, endsAt: new Date(Date.now() + exam.durationMin * 60_000), order } }), { ref: exam.slug });
   return { id: at.id, resumed: false };
 }
 

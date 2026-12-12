@@ -22,7 +22,7 @@ export default function Page() {
             <div className="flex items-center gap-3 rounded-xl bg-muted p-4"><Wallet className="h-6 w-6 text-[#7C3AED]" aria-hidden /><div><p className="text-xs text-muted-foreground">Balans</p><p className="text-2xl font-extrabold">{d.balance} UC</p></div></div>
             {!d.enabled && <p className="rounded-xl bg-muted px-3.5 py-3 text-sm text-muted-foreground">Hamyon hozircha yopiq: xizmatlar UC bilan ishlamaydi.</p>}
             <div><p className="mb-1 text-sm font-semibold">Xizmat narxlari</p>
-              <ul className="divide-y divide-border text-sm">{d.services.map((s) => <li key={s.key} className="flex justify-between py-2"><span>{s.label}</span><span className="text-muted-foreground">{s.price == null ? "narx belgilanmagan" : `${s.price} UC`}</span></li>)}</ul></div>
+              <ul className="divide-y divide-border text-sm">{d.services.map((s) => <li key={s.key} className="flex justify-between py-2"><span>{s.label}</span><span className="text-muted-foreground">{s.price == null ? "bepul" : `${s.price} UC`}</span></li>)}</ul></div>
             <div><p className="mb-1 text-sm font-semibold">Tarix</p>
               {d.history.length === 0 ? <p className="text-sm text-muted-foreground">Hali yozuv yo'q.</p> : (
                 <ul className="divide-y divide-border text-sm">{d.history.map((h) => <li key={h.id} className="flex justify-between gap-3 py-2"><span className="min-w-0">{T[h.type] ?? h.type}{h.service ? ` · ${serviceLabel(h.service)}` : ""}{h.note ? ` · ${h.note}` : ""}<span className="block text-xs text-muted-foreground">{h.createdAt.slice(0, 10)}</span></span><b className="shrink-0">{h.delta > 0 ? "+" : ""}{h.delta} UC</b></li>)}</ul>)}</div>

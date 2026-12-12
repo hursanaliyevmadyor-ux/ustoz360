@@ -15,6 +15,9 @@ export const SERVICE_KEYS = SERVICES.map((s) => s.key) as ServiceKey[];
 export const serviceLabel = (k: string | null) => SERVICES.find((s) => s.key === k)?.label ?? k ?? "";
 export const isService = (k: unknown): k is ServiceKey => typeof k === "string" && (SERVICE_KEYS as string[]).includes(k);
 
+/** Xizmat pullimi? Hamyon yopiq yoki narx qo'yilmagan bo'lsa xizmat avvalgidek BEPUL (UC olinmaydi): hamyonni yoqish mavjud xizmatlarni buzmasin. */
+export const priceToCharge = (enabled: boolean, price: number | null | undefined): number | null => (enabled && price != null ? price : null);
+
 export const grantSchema = z.object({
   email: z.string().trim().toLowerCase().email("Email noto'g'ri."),
   amountUc: z.number().int("UC butun son bo'lishi kerak.").min(1, "Kamida 1 UC.").max(1_000_000, "Ko'pi bilan 1 000 000 UC."),

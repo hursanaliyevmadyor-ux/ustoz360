@@ -53,7 +53,7 @@ export const settingSchemas = {
     payoutsEnabled: z.boolean(),
     minPayoutUzs: z.number().int().min(1).max(1_000_000_000),
   }),
-  /** USTOZ HAMYON: UC xizmatlari. Narx null = xizmat UC bilan yopiq. Standart: hamma yopiq (kodda tayyor narx yo'q: narxni admin belgilaydi). */
+  /** USTOZ HAMYON: UC xizmatlari. Narx null = xizmat bepul (UC olinmaydi). Standart: hamma null (kodda tayyor narx yo'q: narxni admin belgilaydi). */
   wallet: z.object({
     enabled: z.boolean(),
     prices: z.object({

@@ -5,7 +5,7 @@ import { audit } from "./audit";
 import { db } from "./db";
 import { notify } from "./notify";
 import { getSetting } from "./settings";
-import { checkHold, grantSchema, isService, SERVICES, type ServiceKey } from "./walletlogic";
+import { checkHold, grantSchema, isService, priceToCharge, SERVICES, type ServiceKey } from "./walletlogic";
 
 /** USTOZ HAMYON: UC hisob daftari xizmati. Qoidalar: walletlogic.ts, docs/MARKET.md 18-bo'lim. */
 type Tx = Prisma.TransactionClient;
@@ -56,6 +56,21 @@ async function resolveHold(holdId: string, type: "COMMIT" | "RELEASE") {
 export const commitHold = (holdId: string) => resolveHold(holdId, "COMMIT");
 /** Xizmat bajarilmadi: UC qaytariladi. */
 export const releaseHold = (holdId: string) => resolveHold(holdId, "RELEASE");
+
+/**
+ * Xizmatni UC evaziga bajaradi. Hamyon yopiq yoki xizmatga narx qo'yilmagan bo'lsa `fn` oddiy (bepul) ishlaydi.
+ * Narx bo'lsa: UC band qilinadi (yetmasa 402), `fn` muvaffaqiyatli bo'lsa (xato tashlamasa va `isOk` true bersa) yakunlanadi, aks holda UC qaytariladi.
+ */
+export async function chargeFor<T>(userId: string, service: ServiceKey, fn: () => Promise<T>, opts: { ref?: string; isOk?: (r: T) => boolean } = {}): Promise<T> {
+  const w = await getSetting("wallet");
+  if (priceToCharge(w.enabled, w.prices[service]) == null) return fn();
+  const holdId = await holdCoins(userId, service, opts.ref);
+  let r: T;
+  try { r = await fn(); } catch (e) { await releaseHold(holdId).catch((x) => console.error("release", holdId, (x as Error).message)); throw e; }
+  if (opts.isOk && !opts.isOk(r)) { await releaseHold(holdId).catch((x) => console.error("release", holdId, (x as Error).message)); return r; }
+  await commitHold(holdId).catch((x) => console.error("commit", holdId, (x as Error).message));
+  return r;
+}
 
 // ---------- admin ----------
 

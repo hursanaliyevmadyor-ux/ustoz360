@@ -1,5 +1,6 @@
 import { requireUser } from "@/server/auth";
 import { handle } from "@/server/http";
+import { chargeFor } from "@/server/wallet";
 import { usageToday } from "@/server/ai/gateway";
 import { generateLesson, lessonInput } from "@/server/ai/generate";
 export const dynamic = "force-dynamic";
@@ -9,6 +10,6 @@ export const maxDuration = 60;
 export const POST = (req: Request) => handle(async () => {
   const user = await requireUser();
   const b = lessonInput.parse(await req.json());
-  const r = await generateLesson(user.id, b);
+  const r = await chargeFor(user.id, "ai_lesson", () => generateLesson(user.id, b), { ref: "lesson" });
   return { sections: r.sections, model: r.model, ...(await usageToday(user.id)) };
 });
