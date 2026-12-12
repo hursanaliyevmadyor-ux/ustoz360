@@ -53,6 +53,14 @@ export const settingSchemas = {
     payoutsEnabled: z.boolean(),
     minPayoutUzs: z.number().int().min(1).max(1_000_000_000),
   }),
+  /** USTOZ HAMYON: UC xizmatlari. Narx null = xizmat UC bilan yopiq. Standart: hamma yopiq (kodda tayyor narx yo'q: narxni admin belgilaydi). */
+  wallet: z.object({
+    enabled: z.boolean(),
+    prices: z.object({
+      ai_lesson: z.number().int().min(1).max(100_000).nullable(), exam_sim: z.number().int().min(1).max(100_000).nullable(),
+      diagnostics: z.number().int().min(1).max(100_000).nullable(), darsyor: z.number().int().min(1).max(100_000).nullable(),
+    }),
+  }),
   content: z.object({
     aiDisclaimer: z.string().trim().max(300),
     policy: z.string().trim().max(4000),
@@ -104,6 +112,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   ai: { enabled: true, freeEnabled: true, dailyLimit: null, freeDailyLimit: null, webDailyLimit: 5, webAuto: true, perMinute: 6, priceInPerMTok: 0, priceOutPerMTok: 0, hubMode: "off", providerRoles: {} },
   payments: { mode: "off", manualInstructions: "", minPriceUzs: 0 },
   materials: { enabled: false, commissionBps: 1500, minPriceUzs: 0, maxFileMb: 4, payoutsEnabled: false, minPayoutUzs: 1 },
+  wallet: { enabled: false, prices: { ai_lesson: null, exam_sim: null, diagnostics: null, darsyor: null } },
   content: { aiDisclaimer: "AI matni noto'g'ri bo'lishi mumkin: ishlatishdan oldin tekshiring.", policy: "" },
   notifications: { enabled: true, seminarAnnouncements: true },
   announcements: { items: [] },

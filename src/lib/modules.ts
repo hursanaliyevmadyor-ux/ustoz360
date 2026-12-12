@@ -50,6 +50,7 @@ export const modules: Module[] = [
       { href: "/market/sotuvchi", label: "Sotuvchi kabineti", hidden: true, group: "/market/materiallar" },
       { href: "/market/savatcha", label: "Savatcha", hidden: true, group: "/market/materiallar" },
       { href: "/market/buyurtmalar", label: "Buyurtmalarim", hidden: true, group: "/market/materiallar" },
+      { href: "/market/hamyon", label: "UstCoin hamyoni", hidden: true, group: "/market/materiallar" },
     ] },
   { key: "sinf", href: "/sinf", name: "SINF ANALITIKA", short: "Sinf natijalari", icon: BarChart3, hex: "#E11D48",
     bg: "bg-[#E11D48]", text: "text-[#E11D48]", soft: "bg-[#E11D48]/10", bar: "bg-[#E11D48]",

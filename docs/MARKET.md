@@ -173,3 +173,11 @@ Qarorlar (foydalanuvchi, 2026-12-12): payout qo'lda: sotuvchi so'rov yuboradi, a
 - **API:** `GET|POST /api/materials/seller/payouts`, `DELETE .../[id]`; admin `GET /api/admin/materials/payouts`, `PATCH .../[id]` (`pay|reject`). Parallel so'rovlar `pg_advisory_xact_lock` bilan.
 - **Sinov:** `payoutlogic.test.ts`. Haqiqiy-baza sinovi va brauzerda qo'lda ko'rish YOZILMAGAN. Sotuvchi manzili (karta) erkin matn: pasport/JShShIR so'ralmaydi.
 - **Boshlanmagan:** UC hamyon va 4 xizmat (6), 4 MB dan katta fayl, yakuniy audit.
+## 18. UstCoin hamyoni (6-bosqich, yadro; bo'lim yopiq)
+Qarorlar (foydalanuvchi, 2026-12-12): xizmat narxlari admin sozlamasida, kodda tayyor narx yo'q (narx qo'yilmagan xizmat yopiq); UC muddati: cheksiz.
+- **Baza:** `20261212140000_coin_ledger` (`CoinLedger`, RLS, CHECK, UPDATE/DELETE trigger bilan taqiqlangan, funksiyada `search_path=''`, bitta HOLD ga bitta RELEASE/COMMIT: qisman noyob indeks). Haqiqiy bazaga qo'llangan (`ustoz360_coin_ledger`; avval ortga qaytariladigan quruq sinov: band/qaytarish, takror yakunlash, CHECK, o'chirish taqiqi).
+- **Daftar turlari:** GRANT (+, admin berdi), HOLD (-, xizmat uchun band), RELEASE (+, band qaytdi), COMMIT (0, sarflandi). Balans = delta yig'indisi. Foydalanuvchi bo'yicha `pg_advisory_xact_lock`.
+- **Sozlama:** `wallet = { enabled: false, prices: { ai_lesson, exam_sim, diagnostics, darsyor } }`, narx `null` = yopiq. Admin: `/admin/hamyon` (narxlar, UC berish, so'nggi yozuvlar). Foydalanuvchi: `/market/hamyon`.
+- **Xizmatlar uchun ichki funksiyalar** (`src/server/wallet.ts`): `holdCoins(userId, service, ref?)` → holdId, keyin `commitHold(holdId)` (bajarildi) yoki `releaseHold(holdId)` (bajarilmadi). Narx serverdagi sozlamadan; yetmasa 402, yopiq/narxsiz bo'lsa 503.
+- **API:** `GET /api/wallet`; admin `GET|POST /api/admin/wallet`, `PUT /api/admin/wallet/settings`.
+- **Hali yo'q:** to'rt xizmatga ulash (`holdCoins` hech qaysi xizmatda chaqirilmaydi: hozir xizmatlar avvalgidek ishlaydi), onlayn to'ldirish (UC hozircha faqat admin beradi), UC qaytarish/ayirish (adjust), haqiqiy-baza sinovi (daftar o'chirilmagani uchun sinov izsiz bo'lmaydi).
