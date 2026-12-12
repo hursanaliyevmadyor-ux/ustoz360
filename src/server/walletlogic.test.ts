@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkHold, grantSchema, isService } from "./walletlogic";
+import { checkHold, grantSchema, isService, priceToCharge } from "./walletlogic";
 
 describe("walletlogic", () => {
   it("band qilish tekshiruvi", () => {
@@ -8,6 +8,11 @@ describe("walletlogic", () => {
     expect(checkHold({ enabled: true, price: null, balance: 10 })).toMatchObject({ ok: false, code: "no_price" });
     expect(checkHold({ enabled: true, price: 5, balance: 4 })).toMatchObject({ ok: false, code: "insufficient", status: 402 });
     expect(checkHold({ enabled: true, price: 5, balance: 5 }).ok).toBe(true);
+  });
+  it("pullik xizmat: faqat hamyon yoqiq va narx bor bo'lsa", () => {
+    expect(priceToCharge(true, 5)).toBe(5);
+    expect(priceToCharge(false, 5)).toBeNull();
+    expect(priceToCharge(true, null)).toBeNull();
   });
   it("xizmat kaliti", () => { expect(isService("darsyor")).toBe(true); expect(isService("x")).toBe(false); });
   it("grant sxemasi", () => {

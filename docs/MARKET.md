@@ -181,3 +181,10 @@ Qarorlar (foydalanuvchi, 2026-12-12): xizmat narxlari admin sozlamasida, kodda t
 - **Xizmatlar uchun ichki funksiyalar** (`src/server/wallet.ts`): `holdCoins(userId, service, ref?)` → holdId, keyin `commitHold(holdId)` (bajarildi) yoki `releaseHold(holdId)` (bajarilmadi). Narx serverdagi sozlamadan; yetmasa 402, yopiq/narxsiz bo'lsa 503.
 - **API:** `GET /api/wallet`; admin `GET|POST /api/admin/wallet`, `PUT /api/admin/wallet/settings`.
 - **Hali yo'q:** to'rt xizmatga ulash (`holdCoins` hech qaysi xizmatda chaqirilmaydi: hozir xizmatlar avvalgidek ishlaydi), onlayn to'ldirish (UC hozircha faqat admin beradi), UC qaytarish/ayirish (adjust), haqiqiy-baza sinovi (daftar o'chirilmagani uchun sinov izsiz bo'lmaydi).
+### 18.1 Xizmatlarga ulash (2026-12-12)
+`chargeFor(userId, service, fn, {ref, isOk})` (`wallet.ts`): hamyon yopiq yoki xizmatga narx qo'yilmagan bo'lsa xizmat AVVALGIDEK bepul ishlaydi; narx bo'lsa UC band qilinadi (yetmasa 402), xizmat muvaffaqiyatli bo'lsa yakunlanadi, xato yoki bo'sh natijada qaytariladi.
+- `ai_lesson`: `POST /api/ai/lesson` (dars ishlanmasi qoralamasi).
+- `darsyor`: `POST /api/ai/taskset` (AI topshiriq/test generatori; bo'sh natijada UC qaytadi). DARSYOR ning boshqa bo'limlari AI ishlatmaydi, shuning uchun narx qo'yilmaydi.
+- `diagnostics`: `POST /api/diagnostic/start` (sessiya yaratilganda; savol yo'q bo'lsa olinmaydi).
+- `exam_sim`: `startAttempt` (faqat yangi urinish; davom ettirish bepul). Imtihonlar hozir faol emas.
+- Bepul limitlar (tarif bilan bog'liq) hal qilinmagan: narx qo'yilsa har chaqiruv pullik. Ulash sinalgan: lint, `npm test`, `next build`; haqiqiy bazada va brauzerda UC sarflash sinalmagan (hamyon yopiq).

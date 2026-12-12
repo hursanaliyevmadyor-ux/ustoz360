@@ -25,18 +25,18 @@ export default function Page() {
   };
   return (
     <>
-      <PageHeader module={adminModule} title="UstCoin hamyoni" description="Xizmat narxlarini belgilang va foydalanuvchilarga UC bering. Narx qo'yilmagan xizmat yopiq turadi." />
+      <PageHeader module={adminModule} title="UstCoin hamyoni" description="Xizmat narxlarini belgilang va foydalanuvchilarga UC bering. Narx qo'yilmagan xizmat avvalgidek BEPUL ishlaydi (UC olinmaydi)." />
       <QueryView q={q}>{(d) => (
         <div className="space-y-4">
           <Card className="space-y-3 p-4">
             <div className="flex items-center justify-between gap-3"><div><p className="font-bold">Hamyon</p><p className="text-sm text-muted-foreground">{d.enabled ? "Yoqilgan." : "O'chiq: xizmatlar UC bilan ishlamaydi."}</p></div>
               <Switch checked={d.enabled} disabled={busy === "set"} aria-label="Hamyonni yoqish" onCheckedChange={(on) => { if (on && !window.confirm("Hamyon yoqiladi. Narxlar va UC qoidalari tayyormi?")) return; put({ enabled: on }, on ? "Yoqildi." : "O'chirildi."); }} /></div>
             <div className="grid gap-3 sm:grid-cols-2">{d.services.map((s) => (
-              <Field key={s.key} label={`${s.label} (UC)`} hint={d.prices[s.key] == null ? "Narx belgilanmagan: yopiq" : "1 UC = 100 so'm"}>
+              <Field key={s.key} label={`${s.label} (UC)`} hint={d.prices[s.key] == null ? "Narx yo'q: bepul (UC olinmaydi)" : "1 UC = 100 so'm"}>
                 <div className="flex gap-2"><Input inputMode="numeric" value={draft[s.key] ?? (d.prices[s.key] ?? "")} onChange={(e) => setDraft({ ...draft, [s.key]: e.target.value.replace(/\D/g, "") })} />
                   <Button variant="outline" loading={busy === "set"} disabled={draft[s.key] === undefined} onClick={() => saveOne(s.key)}>Saqlash</Button></div>
               </Field>))}</div>
-            <p className="text-xs text-muted-foreground">Bo'sh qoldirib saqlasangiz xizmat yopiladi.</p>
+            <p className="text-xs text-muted-foreground">Bo'sh qoldirib saqlasangiz xizmat yana bepul bo'ladi.</p>
           </Card>
           <Card className="space-y-3 p-4">
             <p className="font-bold">UC berish</p>
