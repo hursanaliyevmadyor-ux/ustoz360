@@ -14,7 +14,7 @@ describe("modullar: o'xshash bo'limlar birlashtirilgan", () => {
   it("tablar", () => {
     expect(tabs("darsyor")).toEqual(["Umumiy", "Dars ishlanmasi", "Materiallar"]);
     expect(tabs("toifa")).toEqual(["Umumiy", "Reja", "Hujjatlar"]);
-    expect(tabs("market")).toEqual(["Katalog", "Kurslarim va xaridlar", "Muallif kabineti"]);
+    expect(tabs("market")).toEqual(["Kurslar", "Materiallar", "Kurslarim va xaridlar", "Muallif kabineti"]);
     expect(tabs("sinf")).toEqual(["Sinflar", "Tahlil va natijalar"]);
     expect(tabs("bilimxona")).toEqual(["Kutubxona", "Hujjat bilan suhbat", "Fayl yuklash"]);
     expect(tabs("bepul")).toEqual(["Umumiy", "Mening AI obunalarim"]);
@@ -25,6 +25,13 @@ describe("modullar: o'xshash bo'limlar birlashtirilgan", () => {
   });
   it("fayl yuklash bevosita tabda mavjud", () => {
     expect(pathOf("bilimxona", "/bilimxona/yuklash")).toMatchObject({ tab: "/bilimxona/yuklash" });
+  });
+  it("sotuvchi kabineti Materiallar tabi ostida, kurslar va muallif kabineti o'z tablarida", () => {
+    expect(pathOf("market", "/market/sotuvchi")).toMatchObject({ tab: "/market/materiallar" });
+    expect(pathOf("market", "/market/materiallar")).toMatchObject({ tab: "/market/materiallar" });
+    expect(pathOf("market", "/market").tab).toBe("/market");
+    expect(pathOf("market", "/market/muallif").tab).toBe("/market/muallif");
+    expect(pathOf("market", "/market/mening-kurslarim").tab).toBe("/market/mening-kurslarim");
   });
   it("yashirin sahifalarning guruhi har doim mavjud tabga ishora qiladi", () => {
     for (const m of modules) {

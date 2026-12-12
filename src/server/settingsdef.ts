@@ -39,6 +39,17 @@ export const settingSchemas = {
     manualInstructions: z.string().trim().max(1000),
     minPriceUzs: money,
   }),
+  /**
+   * Materiallar bozori (docs/MARKET.md): sotuvchi arizasi va material katalogi. Standart: YOPIQ. Huquqiy qoidalar va to'lov tayyor bo'lgach admin yoqadi.
+   * commissionBps: platforma ulushi (1500 = 15%); har buyurtma qatoriga alohida saqlanadi, shuning uchun keyin o'zgarsa eski buyurtmalar o'zgarmaydi.
+   * maxFileMb: bitta fayl hajmi (Vercel serverga yuklash chegarasi ~4 MB; kattaroq fayl uchun to'g'ridan-to'g'ri saqlashga yuklash keyingi bosqichda).
+   */
+  materials: z.object({
+    enabled: z.boolean(),
+    commissionBps: z.number().int().min(0).max(5000),
+    minPriceUzs: money,
+    maxFileMb: z.number().int().min(1).max(50),
+  }),
   content: z.object({
     aiDisclaimer: z.string().trim().max(300),
     policy: z.string().trim().max(4000),
@@ -89,6 +100,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   modules: { ai: true, darsyor: true, toifa: true, market: true, sinf: true, bilimxona: true, bepul: true },
   ai: { enabled: true, freeEnabled: true, dailyLimit: null, freeDailyLimit: null, webDailyLimit: 5, webAuto: true, perMinute: 6, priceInPerMTok: 0, priceOutPerMTok: 0, hubMode: "off", providerRoles: {} },
   payments: { mode: "off", manualInstructions: "", minPriceUzs: 0 },
+  materials: { enabled: false, commissionBps: 1500, minPriceUzs: 0, maxFileMb: 4 },
   content: { aiDisclaimer: "AI matni noto'g'ri bo'lishi mumkin: ishlatishdan oldin tekshiring.", policy: "" },
   notifications: { enabled: true, seminarAnnouncements: true },
   announcements: { items: [] },

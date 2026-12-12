@@ -1,0 +1,123 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { CheckCircle2, ChevronRight, FileText, Plus, Send, Store } from "lucide-react";
+import { modules } from "@/lib/modules";
+import { api } from "@/lib/admin-client";
+import { PRODUCT_STATUS, shownPrice, type Limits, type SellerProduct } from "@/lib/market-products";
+import { fmtUzs } from "@/lib/plans";
+import { useQuery } from "@/lib/use-query";
+import { QueryView } from "@/components/layout/query-view";
+import { PageHeader } from "@/components/layout/page";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Field, Input, Textarea } from "@/components/ui/form";
+import { useToast } from "@/components/ui/toast";
+
+type App = { id: string; shopName: string; about: string; status: string; rejectReason: string | null; consent: boolean; reviewedAt: string | null };
+type Data = { application: App | null; enabled: boolean };
+const ST: Record<string, { t: string; v: "neutral" | "blue" | "amber" | "success" | "danger" }> = {
+  DRAFT: { t: "Qoralama", v: "neutral" }, SUBMITTED: { t: "Yuborilgan", v: "blue" }, REVIEW: { t: "Tekshiruvda", v: "amber" },
+  APPROVED: { t: "Tasdiqlangan", v: "success" }, REJECTED: { t: "Rad etilgan", v: "danger" }, SUSPENDED: { t: "To'xtatilgan", v: "danger" },
+};
+
+export default function Page() {
+  const q = useQuery<Data>("/api/materials/seller/application");
+  return (
+    <>
+      <PageHeader module={modules[3]} title="Sotuvchi kabineti" description="Material sotish uchun ariza bering va holatini kuzating"
+        actions={<Button asChild variant="outline"><Link href="/market/materiallar">Materiallar katalogi</Link></Button>} />
+      <QueryView q={q}>{(d) => <Body d={d} reload={q.reload} />}</QueryView>
+    </>
+  );
+}
+
+function Body({ d, reload }: { d: Data; reload: () => void }) {
+  const a = d.application;
+  const editable = !a || a.status === "DRAFT" || a.status === "REJECTED";
+  return (
+    <div className="max-w-2xl space-y-4">
+      {!d.enabled && <p className="rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm">Materiallar bo'limi hozircha ochilmagan. Ariza berishingiz mumkin: u ko'rib chiqiladi, bo'lim ochilganda material yuklay olasiz.</p>}
+      {a && (
+        <Card><CardContent className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2"><p className="text-lg font-extrabold">{a.shopName}</p><Badge variant={ST[a.status]?.v}>{ST[a.status]?.t ?? a.status}</Badge></div>
+          {a.status === "SUBMITTED" && <p className="text-sm text-muted-foreground">Arizangiz yuborildi. Administrator ko'rib chiqadi, natija haqida xabar keladi.</p>}
+          {a.status === "REVIEW" && <p className="text-sm text-muted-foreground">Arizangiz tekshiruvda. Natija haqida xabar keladi.</p>}
+          {a.status === "REJECTED" && <p className="text-sm text-danger">Ariza rad etildi{a.rejectReason ? `: ${a.rejectReason}` : "."} Tuzatib, qayta yuborishingiz mumkin.</p>}
+          {a.status === "SUSPENDED" && <p className="text-sm text-danger">Sotuvchi huquqingiz to'xtatilgan{a.rejectReason ? `: ${a.rejectReason}` : "."} Savol bo'lsa administratorga murojaat qiling.</p>}
+          {a.status === "APPROVED" && <p className="flex items-center gap-1.5 text-sm text-success"><CheckCircle2 className="h-4 w-4" aria-hidden />Siz tasdiqlangan sotuvchisiz.</p>}
+        </CardContent></Card>)}
+      {a?.status === "APPROVED" && <MyProducts />}
+      {editable && <ApplicationForm app={a} onDone={reload} />}
+    </div>
+  );
+}
+
+/** Tasdiqlangan sotuvchining materiallari: holati bilan ro'yxat va yangi material qo'shish. */
+function MyProducts() {
+  const q = useQuery<{ products: SellerProduct[]; limits: Limits }>("/api/materials/seller/products");
+  return (
+    <Card><CardContent className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-lg font-extrabold">Mening materiallarim</p>
+        <Button asChild size="sm"><Link href="/market/sotuvchi/materiallar/yangi"><Plus className="h-4 w-4" />Yangi material</Link></Button>
+      </div>
+      <QueryView q={q}>{(d) => d.products.length === 0 ? (
+        <p className="rounded-xl bg-muted px-3.5 py-3 text-sm text-muted-foreground">Hali material yo'q. «Yangi material» tugmasi bilan birinchisini qo'shing: ma'lumot va fayl yuklaysiz, narx taklif qilasiz, administrator tasdiqlagach sotuvga chiqarasiz.</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {d.products.map((p) => {
+            const st = PRODUCT_STATUS[p.status];
+            const price = shownPrice(p);
+            return (
+              <li key={p.id}>
+                <Link href={`/market/sotuvchi/materiallar/${p.id}`} className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-muted">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#7C3AED]/10 text-[#7C3AED]"><FileText className="h-5 w-5" aria-hidden /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{p.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{p.category} · {price ? fmtUzs(price) : "Bepul"}{p.format ? ` · ${p.format.toUpperCase()}` : " · fayl yo'q"}</span>
+                  </span>
+                  <Badge variant={st?.v}>{st?.t ?? p.status}</Badge>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                </Link>
+              </li>);
+          })}
+        </ul>)}</QueryView>
+      <p className="text-xs text-muted-foreground">Komissiya: {(q.data ? q.data.limits.commissionBps / 100 : 15).toLocaleString("uz-UZ")}%. Narxni administrator tasdiqlaydi; tasdiqlanmagan material sotuvga chiqmaydi.</p>
+    </CardContent></Card>
+  );
+}
+
+function ApplicationForm({ app, onDone }: { app: App | null; onDone: () => void }) {
+  const toast = useToast();
+  const [f, setF] = React.useState({ shopName: app?.shopName ?? "", about: app?.about ?? "", consent: app?.consent ?? false });
+  const [busy, setBusy] = React.useState<"" | "save" | "send">(""); const [err, setErr] = React.useState("");
+  const save = async () => api("/api/materials/seller/application", "PUT", f);
+  const run = (send: boolean) => async (e?: React.FormEvent) => {
+    e?.preventDefault(); setErr(""); setBusy(send ? "send" : "save");
+    let r = await save();
+    if (r.ok && send) r = await api("/api/materials/seller/application", "POST");
+    setBusy("");
+    if (!r.ok) { setErr(r.error); return; }
+    toast("success", send ? "Ariza yuborildi. Administrator ko'rib chiqadi." : "Qoralama saqlandi."); onDone();
+  };
+  return (
+    <Card><CardContent>
+      <form onSubmit={run(false)} className="space-y-4">
+        <p className="flex items-center gap-2 text-lg font-extrabold"><Store className="h-5 w-5 text-[#7C3AED]" aria-hidden />{app ? "Arizani tahrirlash" : "Sotuvchi bo'lish"}</p>
+        <Field label="Do'kon yoki muallif nomi" hint="Xaridorlarga ko'rinadi (3–60 belgi)"><Input value={f.shopName} onChange={(e) => setF({ ...f, shopName: e.target.value })} required minLength={3} maxLength={60} /></Field>
+        <Field label="O'zingiz haqingizda" hint="Ixtiyoriy: qaysi fan va sinflar bo'yicha material tayyorlaysiz"><Textarea value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} maxLength={500} /></Field>
+        <label className="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} />
+          <span>Yuklaydigan materiallarim o'zimniki yoki ularni sotishga huquqim borligini tasdiqlayman. Boshqalarning mualliflik huquqini buzmayman. Materiallar tekshiruvdan o'tgach sotuvga chiqishini va platforma komissiya olishini bilaman.</span>
+        </label>
+        {err && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{err}</p>}
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button type="submit" variant="outline" loading={busy === "save"} disabled={busy === "send"}>Qoralamani saqlash</Button>
+          <Button type="button" loading={busy === "send"} disabled={busy === "save" || !f.consent || f.shopName.trim().length < 3} onClick={() => void run(true)()}><Send className="h-4 w-4" />Tekshiruvga yuborish</Button>
+        </div>
+      </form>
+    </CardContent></Card>
+  );
+}

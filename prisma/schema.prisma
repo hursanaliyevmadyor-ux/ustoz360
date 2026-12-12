@@ -98,6 +98,9 @@ model User {
   reviewSubmissions QuestionReviewSubmission[]
   seminarRegistrations SeminarRegistration[]
   organizedSeminars Seminar[] @relation("SeminarOrganizer")
+  sellerApplication SellerApplication?
+  marketProducts    MarketProduct[]    @relation("MarketSeller")
+  marketOrders      MarketOrder[]
 }
 
 /// Telegram botdagi holat: bot foydalanuvchidan keyingi matnni kutayotgan bo'lsa (masalan reja bandi nomi) va kunlik eslatma sozlamasi.
@@ -188,6 +191,7 @@ model Topic {
   objectives String[]  @default([])
   questions Question[]
   mastery   TopicMastery[]
+  @@index([subjectId])
 }
 
 model Question {
@@ -226,6 +230,7 @@ model Question {
   @@index([status, topicId])
   @@index([collectionId])
   @@index([ownerId])
+  @@index([topicId])
 }
 
 model AnswerOption {
@@ -270,6 +275,7 @@ model UserAnswer {
   /// Vaziyatli testda "Qaroringizni asoslang" bo'yicha foydalanuvchining ixtiyoriy yozuvi.
   rationale  String?
   @@unique([sessionId, questionId])
+  @@index([questionId])
 }
 
 /// Foydalanuvchi "Savolda xato bor" deb yuborgan xabarlar.
@@ -293,6 +299,7 @@ model TopicMastery {
   confidence Confidence @default(LOW)
   updatedAt  DateTime   @updatedAt
   @@unique([userId, topicId])
+  @@index([topicId])
 }
 
 model ErrorCard {
@@ -309,6 +316,7 @@ model ErrorCard {
   lastMistakeAt DateTime @default(now())
   @@unique([userId, questionId])
   @@index([userId, nextReviewAt])
+  @@index([questionId])
 }
 
 // ---------- System ----------
@@ -320,6 +328,7 @@ model AuditLog {
   meta      Json?
   createdAt DateTime @default(now())
   @@index([action, createdAt])
+  @@index([userId])
 }
 
 /// AI so'rovlari jurnali: faqat metadata (matn saqlanmaydi, shaxsiy ma'lumot uchun). Kunlik limit va sarfni nazorat qilish uchun.
@@ -651,8 +660,9 @@ model Subscription {
   @@index([userId, status])
 }
 
-/// kind: COURSE | PLAN. status: PENDING | PAID | FAILED | CANCELED | REFUNDED.
+/// kind: COURSE | PLAN | MATERIAL (materiallar buyurtmasi: MarketOrder bilan 1:1). status: PENDING | REVIEW | PAID | FAILED | CANCELED | EXPIRED | REFUNDED.
 /// Kirish/obuna faqat status PAID bo'lgandan keyin (server tasdig'i) beriladi. reference: foydalanuvchiga ko'rsatiladigan kod.
+/// provider: manual | webhook | mock (faqat ishlab chiqish) | free (bepul buyurtma, summa 0).
 model Payment {
   id          String    @id @default(cuid())
   userId      String
@@ -670,9 +680,12 @@ model Payment {
   meta        Json?
   createdAt   DateTime  @default(now())
   paidAt      DateTime?
+  marketOrder MarketOrder?
+  receipts    PaymentReceipt[]
   @@unique([provider, providerRef])
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([courseId])
 }
 
 /// To'lov provayderi xabarini takror ishlamaslik uchun (idempotent webhook).
@@ -802,6 +815,7 @@ model AssessmentScore {
   student      Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
   score        Float
   @@unique([assessmentId, studentId])
+  @@index([studentId])
 }
 
 model ClassAssignment {
@@ -866,6 +880,7 @@ model CourseAccess {
   paymentId String?
   grantedAt DateTime @default(now())
   @@unique([userId, courseId])
+  @@index([courseId])
 }
 
 // ---------- BILIMXONA ----------
@@ -901,6 +916,7 @@ model LibraryFavorite {
   doc       LibraryDoc @relation(fields: [docId], references: [id], onDelete: Cascade)
   createdAt DateTime   @default(now())
   @@id([userId, docId])
+  @@index([docId])
 }
 
 /// RAG uchun tayyor: hujjat matni bo'laklari (hozircha faqat TXT). embedding keyinroq alohida qo'shiladi.
@@ -1038,6 +1054,7 @@ model PersonalQuestionCollection {
   questions       Question[]
   submissions     QuestionReviewSubmission[]
   @@index([ownerId, updatedAt])
+  @@index([importSessionId])
 }
 
 /// To'plamni admin ko'rib chiqishiga yuborish. status: SUBMITTED | APPROVED | APPROVED_EDITED | NEEDS_RECHECK | REJECTED | ARCHIVED.
@@ -1060,4 +1077,160 @@ model QuestionReviewSubmission {
   reviewNotes     String?
   @@index([status, submittedAt])
   @@index([collectionId])
+  @@index([userId])
+}
+
+// ---------- USTOZ MARKET: Materiallar (3-bosqich, katalog) ----------
+// Migratsiya: 20261203120000_market_catalog. Hamma jadvalda RLS yoqilgan, siyosat yo'q. Narxlar butun so'mda.
+
+/// Kategoriya va kichik kategoriya (ikki darajali daraxt). O'chirilmaydi, faqat yashiriladi (active=false): mahsulotlar yo'qolmasin.
+model MarketCategory {
+  id        String           @id @default(cuid())
+  parentId  String?
+  parent    MarketCategory?  @relation("MarketCategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  MarketCategory[] @relation("MarketCategoryTree")
+  slug      String           @unique
+  name      String
+  position  Int              @default(0)
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  products  MarketProduct[]
+  @@index([parentId, position])
+}
+
+/// Sotuvchilikka ariza. Holatlar: DRAFT, SUBMITTED, REVIEW, APPROVED, REJECTED, SUSPENDED. Sotuvchi huquqi tasdiqlangan (APPROVED) arizadan keladi; foydalanuvchi roli o'zgartirilmaydi.
+/// To'lov va shaxsiy ma'lumotlar (karta, JShShIR) shu bosqichda yig'ilmaydi: ular payout siyosati tasdiqlangach alohida qo'shiladi.
+model SellerApplication {
+  id             String    @id @default(cuid())
+  userId         String    @unique
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shopName       String
+  about          String    @default("")
+  consentAt      DateTime?
+  consentVersion String?
+  status         String    @default("DRAFT")
+  rejectReason   String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  @@index([status, createdAt])
+}
+
+/// Material (fayl) mahsuloti. Holatlar: DRAFT, REVIEW, CHANGES, APPROVED, ON_SALE, REJECTED, SUSPENDED.
+/// priceUzs: admin tasdiqlagan sotuv narxi (0 = bepul). proposedPriceUzs: sotuvchi taklifi. searchText: normallashtirilgan qidiruv matni (ilova to'ldiradi).
+model MarketProduct {
+  id               String         @id @default(cuid())
+  sellerId         String
+  seller           User           @relation("MarketSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  categoryId       String
+  category         MarketCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  slug             String         @unique
+  title            String
+  description      String         @default("")
+  subject          String?
+  grade            String?
+  topic            String?
+  tags             String[]       @default([])
+  searchText       String         @default("")
+  format           String
+  pageCount        Int?
+  proposedPriceUzs Int            @default(0)
+  priceUzs         Int            @default(0)
+  status           String         @default("DRAFT")
+  rejectReason     String?
+  coverPath        String?
+  publishedAt      DateTime?
+  salesCount       Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  files            ProductFile[]
+  orderItems       MarketOrderItem[]
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([sellerId])
+}
+
+/// Fayl versiyasi. role: MAIN (pullik asl fayl) yoki PREVIEW (ochiq namuna). Yo'l yopiq omborda; client yuborgan yo'lga ishonilmaydi.
+model ProductFile {
+  id           String        @id @default(cuid())
+  productId    String
+  product      MarketProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  version      Int
+  role         String
+  storagePath  String
+  originalName String
+  mime         String
+  sizeBytes    Int
+  sha256       String
+  pageCount    Int?
+  createdAt    DateTime      @default(now())
+  @@unique([productId, version, role])
+  @@index([productId, role, version])
+  @@index([sha256])
+}
+
+// ---------- USTOZ MARKET: Materiallar buyurtmasi (5a-bosqich) ----------
+// Migratsiya: 20261209120000_market_orders. Hamma jadvalda RLS yoqilgan, siyosat yo'q. Narxlar butun so'mda.
+// Buyurtma holati alohida saqlanmaydi: u Payment.status dan olinadi (bitta haqiqat manbai). Buyurtma va to'lov yozuvlari o'chirilmaydi (Restrict).
+
+/// Materiallar buyurtmasi: har buyurtmada bitta Payment bor (bepul buyurtmada summa 0 va holat darhol PAID).
+/// idempotencyKey: brauzer so'rovni qayta yuborsa ham bitta buyurtma. expiresAt: to'lanmagan buyurtma shu paytdan keyin EXPIRED bo'ladi.
+model MarketOrder {
+  id             String            @id @default(cuid())
+  buyerId        String
+  buyer          User              @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  paymentId      String            @unique
+  payment        Payment           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  idempotencyKey String
+  totalUzs       Int
+  expiresAt      DateTime
+  createdAt      DateTime          @default(now())
+  items          MarketOrderItem[]
+  @@unique([buyerId, idempotencyKey])
+  @@index([buyerId, createdAt])
+  @@index([expiresAt])
+}
+
+/// Buyurtma qatori: narx, komissiya va sotuvchi ulushi buyurtma paytida QOTIRILGAN (bazada o'zgartirib bo'lmaydi: trigger).
+/// Yig'indi tekshiruvi: platformShareUzs + sellerShareUzs = unitPriceUzs. title/sellerId: o'sha paytdagi nusxa.
+model MarketOrderItem {
+  id               String        @id @default(cuid())
+  orderId          String
+  order            MarketOrder   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId        String
+  product          MarketProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sellerId         String
+  title            String
+  unitPriceUzs     Int
+  commissionBps    Int
+  platformShareUzs Int
+  sellerShareUzs   Int
+  @@unique([orderId, productId])
+  @@index([productId])
+  @@index([sellerId])
+}
+
+/// To'lov cheki (kvitansiya) fayli. status: PENDING | APPROVED | REJECTED. Fayl yopiq omborda (receipts/...); faqat egasi va admin ko'radi.
+/// Admin qarori to'lov bo'yicha: tasdiqlansa barcha kutilayotgan cheklar APPROVED, rad etilsa REJECTED (sabab bilan). sha256: takror chekni aniqlash.
+model PaymentReceipt {
+  id           String    @id @default(cuid())
+  paymentId    String
+  payment      Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  uploaderId   String
+  storagePath  String
+  originalName String
+  mime         String
+  sizeBytes    Int
+  sha256       String
+  status       String    @default("PENDING")
+  rejectReason String?
+  reviewedBy   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  @@unique([paymentId, sha256])
+  @@index([paymentId, createdAt])
+  @@index([status, createdAt])
+  @@index([sha256])
 }

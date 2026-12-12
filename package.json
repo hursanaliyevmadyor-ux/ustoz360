@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run src",
+    "test:realdb": "node --env-file=.env.local node_modules/vitest/vitest.mjs run .realdb.test --no-file-parallelism",
     "test:e2e": "tsx e2e/api.e2e.ts",
     "test:e2e:social": "tsx e2e/social.e2e.ts",
     "test:e2e:ai": "tsx e2e/ai.e2e.ts",

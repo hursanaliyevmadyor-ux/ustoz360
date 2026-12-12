@@ -25,6 +25,7 @@ const h = vi.hoisted(() => {
       create: vi.fn(async ({ data }: { data: Partial<Pay> }) => { const p = { id: `p${++state.seq}`, currency: "UZS", providerRef: null, createdAt: new Date(), paidAt: null, status: "PENDING", courseId: null, planKey: null, ...data } as Pay; state.payments.push(p); return p; }),
       updateMany: vi.fn(async ({ where, data }: { where: { id: string; status: string }; data: Partial<Pay> }) => { const p = state.payments.find((x) => x.id === where.id && x.status === where.status); if (!p) return { count: 0 }; Object.assign(p, data); return { count: 1 }; }),
     },
+    userRole: { findMany: vi.fn(async () => [{ userId: "adm1" }]) },
     webhookEvent: {
       findUnique: vi.fn(async ({ where }: { where: { provider_eventId: { eventId: string } } }) => state.events.find((e) => e.eventId === where.provider_eventId.eventId) ?? null),
       create: vi.fn(async ({ data }: { data: { eventId: string } }) => { state.events.push(data); return data; }),
@@ -162,12 +163,51 @@ describe("webhook", () => {
     expect(h.state.access).toHaveLength(1);
     expect(h.state.payments[0].status).toBe("PAID");
   });
-  it("summa mos kelmasa tasdiqlanmaydi (409)", async () => {
+  it("summa mos kelmasa kirish ochilmaydi: to'lov tekshiruvga (REVIEW) tushadi", async () => {
     process.env.PAYMENT_WEBHOOK_SECRET = secret;
     await createOrder("u1", { kind: "COURSE", courseId: "c1" });
-    await expect(send(body({ reference: h.state.payments[0].reference, amount: 1 }))).rejects.toMatchObject({ status: 409 });
-    expect(h.state.payments[0].status).toBe("PENDING");
+    expect(await send(body({ reference: h.state.payments[0].reference, amount: 1 }))).toEqual({ ok: true });
+    expect(h.state.payments[0].status).toBe("REVIEW");
     expect(h.state.access).toHaveLength(0);
+  });
+  it("bekor qilingan buyurtmaga kech kelgan 'paid': kirish ochilmaydi, to'lov tekshiruvga tushadi, takroriy xabar duplikat", async () => {
+    process.env.PAYMENT_WEBHOOK_SECRET = secret;
+    await createOrder("u1", { kind: "COURSE", courseId: "c1" });
+    await cancelPayment(h.state.payments[0].id, { userId: "u1", admin: false });
+    const raw = body({ reference: h.state.payments[0].reference, amount: 5000 });
+    expect(await send(raw)).toEqual({ ok: true });
+    expect(await send(raw)).toEqual({ duplicate: true });
+    expect(h.state.payments[0].status).toBe("REVIEW");
+    expect(h.state.access).toHaveLength(0);
+  });
+  it("tekshiruvdagi to'lovni admin tasdiqlasa kirish bir marta ochiladi; foydalanuvchi uni bekor qila olmaydi", async () => {
+    process.env.PAYMENT_WEBHOOK_SECRET = secret;
+    await createOrder("u1", { kind: "COURSE", courseId: "c1" });
+    await send(body({ reference: h.state.payments[0].reference, amount: 1 }));
+    const id = h.state.payments[0].id;
+    await expect(cancelPayment(id, { userId: "u1", admin: false })).rejects.toMatchObject({ status: 409 });
+    expect((await confirmPayment(id, { adminId: "adm" })).already).toBe(false);
+    expect((await confirmPayment(id, { adminId: "adm" })).already).toBe(true);
+    expect(h.state.access).toHaveLength(1);
+    expect(h.state.payments[0].status).toBe("PAID");
+  });
+  it("tekshiruvdagi to'lovni admin bekor qila oladi; 'failed' xabari uni o'zgartirmaydi", async () => {
+    process.env.PAYMENT_WEBHOOK_SECRET = secret;
+    await createOrder("u1", { kind: "COURSE", courseId: "c1" });
+    await send(body({ reference: h.state.payments[0].reference, amount: 1 }));
+    await send(body({ eventId: "e9", status: "failed", reference: h.state.payments[0].reference, amount: 1 }));
+    expect(h.state.payments[0].status).toBe("REVIEW");
+    await cancelPayment(h.state.payments[0].id, { userId: "adm", admin: true });
+    expect(h.state.payments[0].status).toBe("CANCELED");
+  });
+  it("allaqachon to'langan buyurtmaga yangi 'paid' xabari ikkinchi marta kirish bermaydi", async () => {
+    process.env.PAYMENT_WEBHOOK_SECRET = secret;
+    await createOrder("u1", { kind: "COURSE", courseId: "c1" });
+    const ref = h.state.payments[0].reference;
+    await send(body({ eventId: "e1", reference: ref, amount: 5000 }));
+    await send(body({ eventId: "e2", reference: ref, amount: 5000 }));
+    expect(h.state.access).toHaveLength(1);
+    expect(h.state.payments[0].status).toBe("PAID");
   });
   it("noma'lum buyurtma 404; 'failed' holati kutilayotgan buyurtmani yopadi", async () => {
     process.env.PAYMENT_WEBHOOK_SECRET = secret;

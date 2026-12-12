@@ -29,6 +29,13 @@ describe("ustoz bo'limida admin paneli", () => {
   });
   it("yo'lga mos boshqaruv havolasi topiladi", () => {
     expect(manageLinkFor("/market/muallif")?.href).toBe("/admin/kurslar");
+    expect(manageLinkFor("/market/materiallar")?.href).toBe("/admin/sotuvchilar");
+    expect(manageLinkFor("/market/sotuvchi")?.href).toBe("/admin/sotuvchilar");
+    expect(manageLinkFor("/market/sotuvchi/materiallar/yangi")?.href).toBe("/admin/materiallar");
+    expect(adminItemFor("/admin/materiallar")?.label).toBe("Materiallar");
+    expect(adminItemFor("/admin/materiallar/buyurtmalar")?.label).toBe("Material buyurtmalari"); // «Materiallar» emas: eng uzun mos yo'l
+    expect(manageLinkFor("/market/buyurtmalar")?.href).toBe("/admin/materiallar/buyurtmalar");
+    expect(manageLinkFor("/market/buyurtmalar/abc123")?.href).toBe("/admin/materiallar/buyurtmalar");
     expect(manageLinkFor("/toifa/hujjatlar")?.href).toBe("/admin/rasmiy");
     expect(manageLinkFor("/ustoz-ai/testlar")?.href).toBe("/admin/savollar");
     expect(manageLinkFor("/dashboard")?.href).toBe("/admin/elonlar");

@@ -4,8 +4,9 @@ import { ApiError } from "./auth";
 import { audit } from "./audit";
 import { db } from "./db";
 import { nextSubscriptionEnd } from "./entitlementlogic";
+import { grantMaterialOrder, notifyMaterialPaid, revokeMaterialOrder } from "./materialgrant";
 import { notify } from "./notify";
-import { canTransition, checkoutUrl, makeReference, verifySignature, webhookEventSchema } from "./paymentlogic";
+import { canTransition, checkoutUrl, decideWebhook, makeReference, verifySignature, webhookEventSchema } from "./paymentlogic";
 import { getSetting } from "./settings";
 
 /**
@@ -26,6 +27,7 @@ export function paymentStatus() {
     providers: [
       { id: "manual", name: "Bank o'tkazmasi (admin tasdiqlaydi)", ready: true },
       { id: "webhook", name: "Umumiy webhook (HMAC imzo)", ready: webhook && checkout },
+      { id: "hamyon", name: "HamyonAPI", ready: false, note: "Rasmiy hujjat va kalitlar kerak: hozircha ulanmagan (manzillar o'ylab topilmaydi)" },
       { id: "click", name: "Click", ready: false, note: "Provayder shartnomasi va kalitlari kerak" },
       { id: "payme", name: "Payme", ready: false, note: "Provayder shartnomasi va kalitlari kerak" },
     ],
@@ -70,8 +72,10 @@ export async function createOrder(userId: string, input: OrderInput) {
   return { free: false as const, payment: view(p), title, instructions: provider === "manual" ? manualInstructions : null, checkoutUrl: url };
 }
 
-async function grant(tx: Prisma.TransactionClient, p: { id: string; userId: string; kind: string; courseId: string | null; planKey: string | null }) {
-  if (p.kind === "COURSE" && p.courseId) {
+async function grant(tx: Prisma.TransactionClient, p: { id: string; userId: string; kind: string; courseId: string | null; planKey: string | null }, adminId: string | null) {
+  if (p.kind === "MATERIAL") {
+    await grantMaterialOrder(tx, p.id, adminId);
+  } else if (p.kind === "COURSE" && p.courseId) {
     await tx.courseAccess.upsert({ where: { userId_courseId: { userId: p.userId, courseId: p.courseId } }, create: { userId: p.userId, courseId: p.courseId, paymentId: p.id }, update: {} });
   } else if (p.kind === "PLAN" && p.planKey) {
     const cur = await tx.subscription.findFirst({ where: { userId: p.userId, planKey: p.planKey, status: "ACTIVE", endsAt: { gt: new Date() } }, orderBy: { endsAt: "desc" } });
@@ -86,13 +90,17 @@ export async function confirmPayment(paymentId: string, by: { adminId?: string; 
   if (p.status === "PAID") return { already: true as const, payment: view(p) };
   if (!canTransition(p.status, "PAID")) throw new ApiError(409, "Bu to'lovni tasdiqlab bo'lmaydi.");
   const claimed = await db.$transaction(async (tx) => {
-    const r = await tx.payment.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "PAID", paidAt: new Date(), ...(by.providerRef && { providerRef: by.providerRef }) } });
+    const r = await tx.payment.updateMany({ where: { id: p.id, status: p.status }, data: { status: "PAID", paidAt: new Date(), ...(by.providerRef && { providerRef: by.providerRef }) } });
     if (r.count === 0) return false;
-    await grant(tx, p);
+    await grant(tx, p, by.adminId ?? null);
     return true;
   }, TX);
   if (!claimed) return { already: true as const, payment: view((await db.payment.findUnique({ where: { id: p.id } }))!) };
   await audit(by.adminId ?? null, "payment.paid", { paymentId: p.id, kind: p.kind, amount: p.amount, by: by.adminId ? "admin" : "provider" });
+  if (p.kind === "MATERIAL") {
+    await notifyMaterialPaid(p.id, p.userId);
+    return { already: false as const, payment: view((await db.payment.findUnique({ where: { id: p.id } }))!) };
+  }
   const what = p.kind === "COURSE" ? "Kursga kirish ochildi." : `${PLANS[p.planKey as keyof typeof PLANS]?.name ?? "Tarif"} faollashtirildi.`;
   await notify(p.userId, { kind: "payment", title: "To'lov tasdiqlandi", text: what, href: p.kind === "COURSE" ? "/market/mening-kurslarim" : "/obuna" });
   if (p.kind === "COURSE" && p.courseId) {
@@ -105,10 +113,16 @@ export async function confirmPayment(paymentId: string, by: { adminId?: string; 
 export async function cancelPayment(paymentId: string, actor: { userId: string; admin: boolean }) {
   const p = await db.payment.findUnique({ where: { id: paymentId } });
   if (!p || (!actor.admin && p.userId !== actor.userId)) throw new ApiError(404, "To'lov topilmadi.");
+  // Foydalanuvchi faqat hali to'lanmagan (PENDING) buyurtmasini bekor qiladi; tekshiruvdagi (REVIEW) to'lovni faqat admin hal qiladi.
+  if (!actor.admin && p.status !== "PENDING") throw new ApiError(409, "Bu buyurtmani bekor qilib bo'lmaydi.");
+  // Materiallar buyurtmasi: chek tekshiruvda bo'lsa xaridor bekor qila olmaydi (administrator pulni tekshirib hal qiladi).
+  if (!actor.admin && p.kind === "MATERIAL" && (await db.paymentReceipt.count({ where: { paymentId: p.id, status: "PENDING" } })) > 0) throw new ApiError(409, "Chek tekshirilmoqda: buyurtmani administrator hal qiladi.", "receipt_pending");
   if (!canTransition(p.status, "CANCELED")) throw new ApiError(409, "Bu buyurtmani bekor qilib bo'lmaydi.");
-  const r = await db.payment.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "CANCELED" } });
+  const r = await db.payment.updateMany({ where: { id: p.id, status: p.status }, data: { status: "CANCELED" } });
   if (!r.count) throw new ApiError(409, "Buyurtma holati o'zgargan.");
-  await audit(actor.userId, "payment.canceled", { paymentId: p.id });
+  // Bekor qilingan buyurtmaning kutilayotgan cheklari navbatda qolib ketmasin.
+  if (p.kind === "MATERIAL") await db.paymentReceipt.updateMany({ where: { paymentId: p.id, status: "PENDING" }, data: { status: "REJECTED", rejectReason: "Buyurtma bekor qilindi.", reviewedBy: actor.userId, reviewedAt: new Date() } });
+  await audit(actor.userId, "payment.canceled", { paymentId: p.id, from: p.status });
   return { ok: true as const };
 }
 
@@ -122,15 +136,33 @@ export async function refundPayment(paymentId: string, adminId: string) {
     if (!r.count) throw new ApiError(409, "To'lov holati o'zgargan.");
     await tx.courseAccess.deleteMany({ where: { paymentId: p.id } });
     await tx.subscription.updateMany({ where: { paymentId: p.id }, data: { status: "CANCELED", endsAt: new Date() } });
+    if (p.kind === "MATERIAL") await revokeMaterialOrder(tx, p.id); // yuklab olish huquqi to'lov holatidan (PAID) o'zi yopiladi; sotuvlar soni kamayadi
   }, TX);
   await audit(adminId, "payment.refunded", { paymentId: p.id, amount: p.amount });
-  await notify(p.userId, { kind: "payment", title: "To'lov qaytarildi", text: "To'lovingiz qaytarildi, kirish yopildi.", href: "/obuna" });
+  await notify(p.userId, { kind: "payment", title: "To'lov qaytarildi", text: "To'lovingiz qaytarildi, kirish yopildi.", href: p.kind === "MATERIAL" ? "/market/buyurtmalar" : "/obuna" });
   return { ok: true as const };
+}
+
+const REVIEW_REASON: Record<string, string> = {
+  amount_mismatch: "summa mos kelmadi",
+  late_payment: "to'lov kech keldi (buyurtma allaqachon yopilgan)",
+  late_payment_amount_mismatch: "to'lov kech keldi va summa mos kelmadi",
+};
+
+/** Noaniq to'lovni REVIEW ga o'tkazadi (kirish ochilmaydi), adminlarga va foydalanuvchiga xabar beradi. Holat allaqachon o'zgargan bo'lsa hech narsa qilmaydi. */
+async function flagForReview(p: { id: string; userId: string; status: string; amount: number; reference: string; kind?: string }, reason: string, ev: { eventId: string; amount: number; providerRef?: string }) {
+  const r = await db.payment.updateMany({ where: { id: p.id, status: p.status }, data: { status: "REVIEW", ...(ev.providerRef && { providerRef: ev.providerRef }) } });
+  if (!r.count) return;
+  await audit(null, "payment.review", { paymentId: p.id, reason, from: p.status, expected: p.amount, got: ev.amount, eventId: ev.eventId });
+  const why = REVIEW_REASON[reason] ?? "noaniq holat";
+  const admins = await db.userRole.findMany({ where: { role: { in: ["ADMIN", "SUPERADMIN"] } }, select: { userId: true }, distinct: ["userId"] });
+  await Promise.all(admins.map((a) => notify(a.userId, { kind: "payment", title: "To'lov tekshiruvni kutmoqda", text: `${p.reference}: ${why}. Pul tushganini tekshirib, tasdiqlang yoki bekor qiling.`, href: "/admin/tolovlar" })));
+  await notify(p.userId, { kind: "payment", title: "To'lovingiz tekshirilmoqda", text: "To'lov xabari keldi, lekin admin buyurtma holatini tekshirishi kerak. Kirish tasdiqdan keyin ochiladi.", href: p.kind === "MATERIAL" ? "/market/buyurtmalar" : "/obuna" });
 }
 
 /**
  * Provayder webhooki (umumiy format, HMAC-SHA256 imzo). Takroriy xabar xavfsiz: tasdiqlash idempotent.
- * Summa buyurtma summasiga to'liq teng bo'lmasa tasdiqlanmaydi.
+ * Summa to'liq mos bo'lmasa yoki buyurtma allaqachon yopilgan bo'lsa kirish ochilmaydi: to'lov REVIEW ga tushadi (admin tekshiradi).
  */
 export async function handleWebhook(raw: string, signature: string | null) {
   const secret = process.env.PAYMENT_WEBHOOK_SECRET;
@@ -142,12 +174,10 @@ export async function handleWebhook(raw: string, signature: string | null) {
   if (await db.webhookEvent.findUnique({ where: { provider_eventId: { provider: "webhook", eventId: ev.eventId } }, select: { id: true } })) return { duplicate: true as const };
   const p = await db.payment.findUnique({ where: { reference: ev.reference } });
   if (!p) throw new ApiError(404, "Buyurtma topilmadi.");
-  if (ev.status === "paid") {
-    if (ev.amount !== p.amount) { await audit(null, "payment.amount_mismatch", { paymentId: p.id, expected: p.amount, got: ev.amount }); throw new ApiError(409, "Summa mos kelmadi."); }
-    await confirmPayment(p.id, { providerRef: ev.providerRef ?? ev.eventId });
-  } else {
-    await db.payment.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "FAILED" } });
-  }
+  const d = decideWebhook(p.status, ev.status, ev.amount === p.amount);
+  if (d.action === "confirm") await confirmPayment(p.id, { providerRef: ev.providerRef ?? ev.eventId });
+  else if (d.action === "fail") await db.payment.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "FAILED" } });
+  else if (d.action === "review") await flagForReview(p, d.reason ?? "unknown", ev);
   try { await db.webhookEvent.create({ data: { provider: "webhook", eventId: ev.eventId } }); }
   catch (e) { if ((e as { code?: string }).code !== "P2002") throw e; }
   return { ok: true as const };
@@ -155,13 +185,19 @@ export async function handleWebhook(raw: string, signature: string | null) {
 
 // ---------- ro'yxatlar ----------
 
+/** To'lov yozuvidagi nom (materiallar buyurtmasida meta.title): kurs va tarifdan boshqa to'lovlar ro'yxatda "To'lov" bo'lib qolmasin. */
+const metaTitle = (meta: unknown): string | null => {
+  const t = meta && typeof meta === "object" ? (meta as { title?: unknown }).title : null;
+  return typeof t === "string" && t.trim() ? t.trim().slice(0, 120) : null;
+};
+
 export async function myPurchases(userId: string) {
   const [pays, access] = await Promise.all([
     db.payment.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 50, include: { course: { select: { title: true } } } }),
     db.courseAccess.findMany({ where: { userId }, orderBy: { grantedAt: "desc" }, include: { course: { select: { id: true, title: true, subject: true, kind: true, accessUrl: true, lessonCount: true } } } }),
   ]);
   return {
-    payments: pays.map((p) => ({ ...view(p), title: p.course?.title ?? (p.planKey ? `${PLANS[p.planKey as keyof typeof PLANS]?.name ?? p.planKey} tarifi` : "To'lov") })),
+    payments: pays.map((p) => ({ ...view(p), title: p.course?.title ?? (p.planKey ? `${PLANS[p.planKey as keyof typeof PLANS]?.name ?? p.planKey} tarifi` : metaTitle(p.meta) ?? "To'lov") })),
     courses: access.map((a) => ({ id: a.course.id, title: a.course.title, subject: a.course.subject, kind: a.course.kind, accessUrl: a.course.accessUrl, lessonCount: a.course.lessonCount, grantedAt: a.grantedAt.toISOString() })),
   };
 }
@@ -173,7 +209,7 @@ export async function adminPayments(opts: { status?: string; take?: number } = {
     db.payment.groupBy({ by: ["status"], _sum: { amount: true }, _count: true }),
   ]);
   return {
-    payments: rows.map((p) => ({ ...view(p), user: p.user.name ?? p.user.email ?? "—", title: p.course?.title ?? (p.planKey ? `${p.planKey} tarifi` : "—") })),
+    payments: rows.map((p) => ({ ...view(p), user: p.user.name ?? p.user.email ?? "—", title: p.course?.title ?? (p.planKey ? `${p.planKey} tarifi` : metaTitle(p.meta) ?? "—") })),
     totals: Object.fromEntries(sums.map((s) => [s.status, { count: s._count, amount: s._sum.amount ?? 0 }])),
   };
 }

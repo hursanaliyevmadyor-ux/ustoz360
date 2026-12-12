@@ -43,7 +43,14 @@ export const modules: Module[] = [
     subs: [{ href: "/toifa", label: "Umumiy" }, { href: "/toifa/reja", label: "Reja" }, { href: "/toifa/hujjatlar", label: "Hujjatlar" }] },
   { key: "market", href: "/market", name: "USTOZ MARKET", short: "Kurs va materiallar", icon: Store, hex: "#7C3AED",
     bg: "bg-[#7C3AED]", text: "text-[#7C3AED]", soft: "bg-[#7C3AED]/10", bar: "bg-[#7C3AED]",
-    subs: [{ href: "/market", label: "Katalog" }, { href: "/market/mening-kurslarim", label: "Kurslarim va xaridlar" }, { href: "/market/muallif", label: "Muallif kabineti" }] },
+    // Kurslar katalogi (/market) va material bozori (/market/materiallar) alohida; sotuvchi kabineti materiallar tabi ichida ochiladi.
+    subs: [
+      { href: "/market", label: "Kurslar" }, { href: "/market/materiallar", label: "Materiallar" },
+      { href: "/market/mening-kurslarim", label: "Kurslarim va xaridlar" }, { href: "/market/muallif", label: "Muallif kabineti" },
+      { href: "/market/sotuvchi", label: "Sotuvchi kabineti", hidden: true, group: "/market/materiallar" },
+      { href: "/market/savatcha", label: "Savatcha", hidden: true, group: "/market/materiallar" },
+      { href: "/market/buyurtmalar", label: "Buyurtmalarim", hidden: true, group: "/market/materiallar" },
+    ] },
   { key: "sinf", href: "/sinf", name: "SINF ANALITIKA", short: "Sinf natijalari", icon: BarChart3, hex: "#E11D48",
     bg: "bg-[#E11D48]", text: "text-[#E11D48]", soft: "bg-[#E11D48]/10", bar: "bg-[#E11D48]",
     subs: [{ href: "/sinf", label: "Sinflar" }, { href: "/sinf/tahlil", label: "Tahlil va natijalar" }] },

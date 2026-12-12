@@ -32,16 +32,41 @@ export const webhookEventSchema = z.object({
 });
 export type WebhookEventInput = z.infer<typeof webhookEventSchema>;
 
-export const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELED", "REFUNDED"] as const;
+/**
+ * PENDING: kutilmoqda | REVIEW: qo'shimcha tekshiruvda (noaniq yoki kech kelgan to'lov: kirish OCHILMAYDI, admin pulni tekshiradi)
+ * PAID: tasdiqlandi | FAILED: provayder rad etdi | CANCELED: bekor qilindi | EXPIRED: muddati tugadi | REFUNDED: qaytarildi
+ */
+export const PAYMENT_STATUSES = ["PENDING", "REVIEW", "PAID", "FAILED", "CANCELED", "EXPIRED", "REFUNDED"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** Holat o'tishlari: to'langan to'lov faqat qaytarilishi (REFUNDED) mumkin; boshqa o'tishlar yo'q. */
+/**
+ * Holat o'tishlari. To'langan to'lov faqat qaytarilishi (REFUNDED) mumkin. FAILED/CANCELED/EXPIRED dan to'g'ridan-to'g'ri
+ * PAID ga o'tib bo'lmaydi: yopilgan buyurtmaga pul kelsa, u avval REVIEW ga tushadi va kirishni admin pulni tekshirib ochadi.
+ */
 const NEXT: Record<PaymentStatus, PaymentStatus[]> = {
-  PENDING: ["PAID", "FAILED", "CANCELED"],
+  PENDING: ["PAID", "FAILED", "CANCELED", "EXPIRED", "REVIEW"],
+  REVIEW: ["PAID", "FAILED", "CANCELED"],
   PAID: ["REFUNDED"],
-  FAILED: [], CANCELED: [], REFUNDED: [],
+  FAILED: ["REVIEW"], CANCELED: ["REVIEW"], EXPIRED: ["REVIEW"],
+  REFUNDED: [],
 };
 export const canTransition = (from: string, to: string) => (NEXT[from as PaymentStatus] ?? []).includes(to as PaymentStatus);
+
+export type WebhookDecision = { action: "confirm" | "fail" | "review" | "ignore"; reason?: "amount_mismatch" | "late_payment" | "late_payment_amount_mismatch" };
+
+/**
+ * Provayder xabariga nima qilish kerakligi (toza qaror, bazaga tegmaydi).
+ * Qoida: "to'landi" deyilsa-yu, buyurtma kutilayotgan (PENDING) va summa to'liq mos bo'lmasa yoki buyurtma allaqachon yopilgan bo'lsa,
+ * kirish avtomatik OCHILMAYDI: to'lov REVIEW ga tushadi va admin haqiqiy tushumni tekshiradi. Noma'lum holatda ham kirish ochilmaydi.
+ */
+export function decideWebhook(current: string, event: "paid" | "failed", amountMatches: boolean): WebhookDecision {
+  if (event === "failed") return current === "PENDING" ? { action: "fail" } : { action: "ignore" };
+  switch (current) {
+    case "PENDING": return amountMatches ? { action: "confirm" } : { action: "review", reason: "amount_mismatch" };
+    case "FAILED": case "CANCELED": case "EXPIRED": return { action: "review", reason: amountMatches ? "late_payment" : "late_payment_amount_mismatch" };
+    default: return { action: "ignore" }; // PAID (takror), REVIEW (admin hal qiladi), REFUNDED, noma'lum
+  }
+}
 
 export const checkoutUrl = (template: string, p: { reference: string; amount: number }) =>
   template.replace(/\{reference\}/g, encodeURIComponent(p.reference)).replace(/\{amount\}/g, String(p.amount));

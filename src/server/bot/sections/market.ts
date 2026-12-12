@@ -9,7 +9,7 @@ import { heading, nav } from "../ui";
 
 /** USTOZ MARKET botda: tasdiqlangan kurslar katalogi, sotib olish (buyurtma va to'lov ko'rsatmasi), mening kurslarim, obuna tariflari. */
 const PAGE = 5;
-const STATUS: Record<string, string> = { PENDING: "⏳ Kutilmoqda", PAID: "✅ To'langan", CANCELED: "❌ Bekor qilingan", REFUNDED: "↩️ Qaytarilgan", FAILED: "⚠️ Muvaffaqiyatsiz" };
+const STATUS: Record<string, string> = { REVIEW: "🔎 Tekshiruvda", EXPIRED: "⌛ Muddati tugadi", PENDING: "⏳ Kutilmoqda", PAID: "✅ To'langan", CANCELED: "❌ Bekor qilingan", REFUNDED: "↩️ Qaytarilgan", FAILED: "⚠️ Muvaffaqiyatsiz" };
 
 export async function entry(ctx: Ctx) {
   await ctx.idle();

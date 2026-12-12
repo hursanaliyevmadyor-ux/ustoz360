@@ -18,7 +18,7 @@ import { Wallet, Clock, Undo2 } from "lucide-react";
 type P = { id: string; user: string; title: string; amount: number; reference: string; status: string; provider: string; createdAt: string; paidAt: string | null };
 type Data = { payments: P[]; totals: Record<string, { count: number; amount: number }>; provider: { providers: { id: string; name: string; ready: boolean; note?: string }[] } };
 const ST: Record<string, { t: string; v: "success" | "amber" | "danger" | "neutral" | "blue" }> = {
-  PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" },
+  PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" }, REVIEW: { t: "Tekshiruvda", v: "amber" }, EXPIRED: { t: "Muddati tugadi", v: "neutral" },
 };
 const when = (iso: string) => new Date(iso).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" });
 
@@ -40,9 +40,10 @@ export default function Page() {
       <PageHeader module={adminModule} title="To'lovlar" description="Buyurtmalar va to'lovlar. Kirish faqat tasdiqlangan to'lovdan keyin beriladi" />
       <QueryView q={q}>{(d) => (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
+          <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <StatCard label="To'langan" value={fmtUzs(d.totals.PAID?.amount ?? 0)} delta={`${d.totals.PAID?.count ?? 0} ta`} icon={Wallet} tone="teal" />
             <StatCard label="Kutilmoqda" value={String(d.totals.PENDING?.count ?? 0)} delta={fmtUzs(d.totals.PENDING?.amount ?? 0)} icon={Clock} tone="amber" />
+            <StatCard label="Tekshiruvda" value={String(d.totals.REVIEW?.count ?? 0)} delta={fmtUzs(d.totals.REVIEW?.amount ?? 0)} icon={Clock} tone="amber" />
             <StatCard label="Qaytarilgan" value={String(d.totals.REFUNDED?.count ?? 0)} icon={Undo2} tone="violet" />
           </div>
           <Card className="mb-6 p-4"><p className="mb-2 text-sm font-bold">To'lov usullari</p>
@@ -63,7 +64,7 @@ export default function Page() {
                     <Td className="whitespace-nowrap">{fmtUzs(p.amount)}</Td>
                     <Td><Badge variant={ST[p.status]?.v}>{ST[p.status]?.t ?? p.status}</Badge></Td>
                     <Td className="whitespace-nowrap text-right">
-                      {p.status === "PENDING" && <>
+                      {(p.status === "PENDING" || p.status === "REVIEW") && <>
                         <Button size="sm" variant="success" loading={busy === p.id} onClick={() => act(p, "confirm", "To'lov tasdiqlandi, kirish ochildi.", `${p.reference}: ${fmtUzs(p.amount)} haqiqatan tushganini tekshirdingizmi?`)}>Tasdiqlash</Button>{" "}
                         <Button size="sm" variant="outline" onClick={() => act(p, "cancel", "Buyurtma bekor qilindi.")}>Bekor</Button></>}
                       {p.status === "PAID" && <Button size="sm" variant="outline" loading={busy === p.id} onClick={() => act(p, "refund", "To'lov qaytarildi, kirish yopildi.", "Kirish olib tashlanadi. Pul bank/provayder orqali alohida qaytariladi. Davom etasizmi?")}>Qaytarish</Button>}

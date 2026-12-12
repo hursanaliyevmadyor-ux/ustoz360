@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 
 type P = { id: string; title: string; amount: number; reference: string; status: string; createdAt: string };
 const ST: Record<string, { t: string; v: "success" | "amber" | "danger" | "neutral" | "blue" }> = {
-  PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" },
+  PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" }, REVIEW: { t: "Tekshiruvda", v: "amber" }, EXPIRED: { t: "Muddati tugadi", v: "neutral" },
 };
 
 export default function Page() {
