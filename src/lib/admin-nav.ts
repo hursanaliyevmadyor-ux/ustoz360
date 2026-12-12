@@ -33,6 +33,7 @@ export const ADMIN_NAV: AdminGroup[] = [
     { href: "/admin/sotuvchilar", label: "Sotuvchilar", icon: Store, hint: "Material sotuvchi arizalari va bo'limni yoqish" },
     { href: "/admin/materiallar", label: "Materiallar", icon: Package, hint: "Sotuvchi materiallarini tekshirish va narxni tasdiqlash" },
     { href: "/admin/materiallar/buyurtmalar", label: "Material buyurtmalari", icon: Receipt, hint: "Xaridorlar cheklarini tekshirish va tasdiqlash" },
+    { href: "/admin/materiallar/tolovlar", label: "Sotuvchi to'lovlari", icon: Wallet, hint: "Sotuvchilarning pul chiqarish so'rovlari" },
     { href: "/admin/tolovlar", label: "To'lovlar", icon: Wallet },
   ] },
   { title: "Tizim", items: [

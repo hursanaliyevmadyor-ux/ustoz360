@@ -51,6 +51,7 @@ function Body({ d, reload }: { d: Data; reload: () => void }) {
         </CardContent></Card>)}
       {a?.status === "APPROVED" && <MyProducts />}
       {a?.status === "APPROVED" && <EarningsCard />}
+      {a?.status === "APPROVED" && <PayoutCard />}
       {editable && <ApplicationForm app={a} onDone={reload} />}
     </div>
   );
@@ -118,7 +119,63 @@ function EarningsCard() {
             </div>)}
           {truncated && <p className="text-xs text-muted-foreground">Ro'yxat juda uzun: faqat so'nggi savdolar hisobga olindi.</p>}
         </>)}</QueryView>
-      <p className="rounded-xl bg-amber/10 px-3.5 py-2.5 text-xs">Bu hisoblangan summa. Pulni sizga to'lab berish tartibi (qachon, qanday, qaytarish bilan bog'liq qoidalar) hali tasdiqlanmagan: tasdiqlangach shu yerda e'lon qilinadi.</p>
+      <p className="rounded-xl bg-amber/10 px-3.5 py-2.5 text-xs">Bu hisoblangan summa. Pulni so'rash uchun pastdagi «Pul chiqarish» kartasidan foydalaning.</p>
+    </CardContent></Card>
+  );
+}
+
+type Payouts = { enabled: boolean; minUzs: number; earnedUzs: number; paidOutUzs: number; availableUzs: number; debtUzs: number; openId: string | null; payouts: { id: string; amountUzs: number; status: string; destination: string; rejectReason: string | null; reference: string | null; createdAt: string; processedAt: string | null }[] };
+const PST: Record<string, { t: string; v: "neutral" | "blue" | "amber" | "success" | "danger" }> = { REQUESTED: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, REJECTED: { t: "Rad etilgan", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" } };
+
+/** Pul chiqarish: qo'lda. So'rov yuboriladi, admin pulni o'zi o'tkazib "to'landi" deb belgilaydi. */
+function PayoutCard() {
+  const q = useQuery<Payouts>("/api/materials/seller/payouts");
+  const toast = useToast();
+  const [amount, setAmount] = React.useState(""); const [dest, setDest] = React.useState(""); const [busy, setBusy] = React.useState("");
+  const send = async () => {
+    setBusy("send");
+    const r = await api("/api/materials/seller/payouts", "POST", { amountUzs: Number(amount.replace(/\s/g, "")), destination: dest });
+    setBusy("");
+    if (!r.ok) { toast("error", r.error); return; }
+    toast("success", "So'rov yuborildi. Administrator pulni o'tkazgach, shu yerda «To'langan» deb ko'rinadi."); setAmount(""); q.reload();
+  };
+  const cancel = async (id: string) => {
+    setBusy(id);
+    const r = await api(`/api/materials/seller/payouts/${id}`, "DELETE");
+    setBusy("");
+    if (!r.ok) { toast("error", r.error); return; }
+    toast("success", "So'rov bekor qilindi."); q.reload();
+  };
+  return (
+    <Card><CardContent className="space-y-3">
+      <p className="flex items-center gap-2 text-lg font-extrabold"><Wallet className="h-5 w-5 text-[#7C3AED]" aria-hidden />Pul chiqarish</p>
+      <QueryView q={q}>{(d) => (
+        <>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl bg-muted p-3.5"><dt className="text-xs text-muted-foreground">Yechib olish mumkin</dt><dd className="mt-0.5 text-xl font-extrabold">{fmtUzs(d.availableUzs)}</dd></div>
+            <div className="rounded-xl bg-muted p-3.5"><dt className="text-xs text-muted-foreground">Hisoblangan jami</dt><dd className="mt-0.5 text-xl font-extrabold">{fmtUzs(d.earnedUzs)}</dd></div>
+            <div className="rounded-xl bg-muted p-3.5"><dt className="text-xs text-muted-foreground">Sizga to'langan</dt><dd className="mt-0.5 text-xl font-extrabold">{fmtUzs(d.paidOutUzs)}</dd></div>
+          </dl>
+          {d.debtUzs > 0 && <p className="rounded-xl bg-danger/10 px-3.5 py-2.5 text-sm">Qaytarilgan savdolar tufayli {fmtUzs(d.debtUzs)} ortiqcha to'langan: yangi so'rov yuborib bo'lmaydi.</p>}
+          {!d.enabled ? <p className="rounded-xl bg-muted px-3.5 py-3 text-sm text-muted-foreground">Pul chiqarish hozircha yopiq. Administrator ochgach shu yerda so'rov yuborasiz.</p>
+            : d.openId ? <p className="rounded-xl bg-muted px-3.5 py-3 text-sm text-muted-foreground">Kutilayotgan so'rovingiz bor: u hal bo'lgunicha yangisini yuborib bo'lmaydi.</p>
+            : d.debtUzs === 0 && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Summa (so'm)" hint={`Eng kam ${fmtUzs(d.minUzs)}`}><Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d\s]/g, ""))} placeholder={String(d.availableUzs)} /></Field>
+                <Field label="Pul qayerga o'tkazilsin" hint="Masalan: karta egasi va oxirgi 4 raqam. Pasport yoki JShShIR yozmang."><Input value={dest} maxLength={200} onChange={(e) => setDest(e.target.value)} /></Field>
+                <div className="sm:col-span-2"><Button loading={busy === "send"} disabled={!amount || dest.trim().length < 5} onClick={send}><Send className="h-4 w-4" aria-hidden />So'rov yuborish</Button></div>
+              </div>)}
+          {d.payouts.length > 0 && (
+            <ul className="divide-y divide-border text-sm">{d.payouts.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0"><b>{fmtUzs(p.amountUzs)}</b><span className="text-muted-foreground"> · {p.createdAt.slice(0, 10)}</span>
+                  {p.status === "REJECTED" && p.rejectReason && <span className="block text-xs text-danger">Sabab: {p.rejectReason}</span>}
+                  {p.status === "PAID" && p.reference && <span className="block text-xs text-muted-foreground">Izoh: {p.reference}</span>}</span>
+                <span className="flex items-center gap-2"><Badge variant={PST[p.status]?.v ?? "neutral"}>{PST[p.status]?.t ?? p.status}</Badge>
+                  {p.status === "REQUESTED" && <Button size="sm" variant="outline" loading={busy === p.id} onClick={() => cancel(p.id)}>Bekor qilish</Button>}</span>
+              </li>))}</ul>)}
+          <p className="text-xs text-muted-foreground">Pul qo'lda o'tkaziladi: so'rovingizni administrator ko'rib chiqadi. Qaytarilgan savdo uchun ulush balansdan chiqariladi.</p>
+        </>)}</QueryView>
     </CardContent></Card>
   );
 }

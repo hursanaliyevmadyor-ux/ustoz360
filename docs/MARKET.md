@@ -164,3 +164,12 @@ Sotuvchi materialga ixtiyoriy muqova rasmi yuklaydi: `ProductFile` da `role = 'C
 - **Ko'rsatiladi:** hisoblangan (PAID, sotuvchi ulushi), to'lov kutilmoqda (PENDING/REVIEW, kafolatsiz), qaytarilgan (REFUNDED, daromaddan chiqarilgan), umumiy savdo va platforma komissiyasi, materiallar bo'yicha va so'nggi 20 savdo. Bepul yuklab olishlar faqat sanaladi. Xaridorning shaxsiy ma'lumoti chiqarilmaydi.
 - **Qilinmagan (ochiq qarorlar, 8-bo'lim):** payout so'rovi va to'lov, sotuvchi karta/JShShIR ma'lumoti, qaytarishdan keyingi hisob qoidasi, soliq. Sahifada «to'lov tartibi tasdiqlanmagan» deb yozilgan; bu qarorlarsiz pul chiqarish kodi yozilmaydi.
 - **UC hamyon (6-bosqich):** xizmat narxlari va UC muddati qarori yo'q, shuning uchun boshlanmagan.
+
+## 17. Sotuvchiga pul chiqarish (5b; qo'lda, admin orqali)
+Qarorlar (foydalanuvchi, 2026-12-12): payout qo'lda: sotuvchi so'rov yuboradi, admin pulni o'zi o'tkazib «To'landi» deb belgilaydi; qaytarish avtomatik emas, faqat admin qo'lda.
+- **Baza:** `20261212120000_seller_payouts` (1 jadval `SellerPayout`, RLS, CHECK, bitta sotuvchida bitta ochiq so'rov: qisman noyob indeks). Haqiqiy bazaga qo'llangan (`ustoz360_seller_payouts`, avval ortga qaytariladigan quruq sinov).
+- **Balans:** to'langan (PAID) pullik buyurtma qatorlaridagi sotuvchi ulushi - (REQUESTED + PAID) so'rovlar. Qaytarilgan savdo o'zi chiqadi; qaytarish payoutdan keyin bo'lsa «qarz» ko'rinadi va yangi so'rov bloklanadi. «To'landi» deganda ulush yetishi qayta tekshiriladi (`not_covered`).
+- **Sozlama:** `materials.payoutsEnabled` (standart yopiq) va `materials.minPayoutUzs` (kodda tayyor qiymat yo'q, admin belgilaydi). Admin sahifasi `/admin/materiallar/tolovlar`.
+- **API:** `GET|POST /api/materials/seller/payouts`, `DELETE .../[id]`; admin `GET /api/admin/materials/payouts`, `PATCH .../[id]` (`pay|reject`). Parallel so'rovlar `pg_advisory_xact_lock` bilan.
+- **Sinov:** `payoutlogic.test.ts`. Haqiqiy-baza sinovi va brauzerda qo'lda ko'rish YOZILMAGAN. Sotuvchi manzili (karta) erkin matn: pasport/JShShIR so'ralmaydi.
+- **Boshlanmagan:** UC hamyon va 4 xizmat (6), 4 MB dan katta fayl, yakuniy audit.

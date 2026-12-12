@@ -49,6 +49,9 @@ export const settingSchemas = {
     commissionBps: z.number().int().min(0).max(5000),
     minPriceUzs: money,
     maxFileMb: z.number().int().min(1).max(50),
+    /** Sotuvchiga pul chiqarish (qo'lda). Standart yopiq; eng kam summani admin belgilaydi (kodda tayyor qiymat yo'q). */
+    payoutsEnabled: z.boolean(),
+    minPayoutUzs: z.number().int().min(1).max(1_000_000_000),
   }),
   content: z.object({
     aiDisclaimer: z.string().trim().max(300),
@@ -100,7 +103,7 @@ export const SETTING_DEFAULTS: SettingsMap = {
   modules: { ai: true, darsyor: true, toifa: true, market: true, sinf: true, bilimxona: true, bepul: true },
   ai: { enabled: true, freeEnabled: true, dailyLimit: null, freeDailyLimit: null, webDailyLimit: 5, webAuto: true, perMinute: 6, priceInPerMTok: 0, priceOutPerMTok: 0, hubMode: "off", providerRoles: {} },
   payments: { mode: "off", manualInstructions: "", minPriceUzs: 0 },
-  materials: { enabled: false, commissionBps: 1500, minPriceUzs: 0, maxFileMb: 4 },
+  materials: { enabled: false, commissionBps: 1500, minPriceUzs: 0, maxFileMb: 4, payoutsEnabled: false, minPayoutUzs: 1 },
   content: { aiDisclaimer: "AI matni noto'g'ri bo'lishi mumkin: ishlatishdan oldin tekshiring.", policy: "" },
   notifications: { enabled: true, seminarAnnouncements: true },
   announcements: { items: [] },
