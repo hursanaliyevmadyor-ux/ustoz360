@@ -102,6 +102,7 @@ model User {
   marketProducts    MarketProduct[]    @relation("MarketSeller")
   marketOrders      MarketOrder[]
   sellerPayouts     SellerPayout[]
+  coinLedger        CoinLedger[]
 }
 
 /// Telegram botdagi holat: bot foydalanuvchidan keyingi matnni kutayotgan bo'lsa (masalan reja bandi nomi) va kunlik eslatma sozlamasi.
@@ -1252,4 +1253,22 @@ model SellerPayout {
   createdAt    DateTime  @default(now())
   @@index([sellerId, createdAt])
   @@index([status, createdAt])
+}
+/// UstCoin (UC) hisob daftari: faqat qo'shiladi (bazada UPDATE/DELETE taqiqlangan). Balans = delta yig'indisi.
+/// Turlar: GRANT (+, admin berdi), HOLD (-, xizmat uchun band qilindi), RELEASE (+, band qaytarildi), COMMIT (0, band yakunlandi).
+/// Bitta HOLD uchun faqat bitta RELEASE yoki COMMIT (qisman noyob indeks). 1 UC = 100 so'm; UC market xaridiga ishlatilmaydi va o'tkazilmaydi.
+model CoinLedger {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  delta     Int
+  type      String
+  holdId    String?
+  service   String?
+  ref       String?
+  note      String?
+  createdBy String?
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@index([holdId])
 }

@@ -34,6 +34,7 @@ export const ADMIN_NAV: AdminGroup[] = [
     { href: "/admin/materiallar", label: "Materiallar", icon: Package, hint: "Sotuvchi materiallarini tekshirish va narxni tasdiqlash" },
     { href: "/admin/materiallar/buyurtmalar", label: "Material buyurtmalari", icon: Receipt, hint: "Xaridorlar cheklarini tekshirish va tasdiqlash" },
     { href: "/admin/materiallar/tolovlar", label: "Sotuvchi to'lovlari", icon: Wallet, hint: "Sotuvchilarning pul chiqarish so'rovlari" },
+    { href: "/admin/hamyon", label: "UstCoin hamyoni", icon: Wallet, hint: "Xizmat narxlari va UC berish" },
     { href: "/admin/tolovlar", label: "To'lovlar", icon: Wallet },
   ] },
   { title: "Tizim", items: [
@@ -56,6 +57,7 @@ export const MANAGE_LINKS: { prefix: string; href: string; label: string }[] = [
   { prefix: "/darsyor", href: "/admin/modullar", label: "DARSYOR boshqaruvi" },
   { prefix: "/toifa", href: "/admin/rasmiy", label: "Rasmiy ma'lumotlarni boshqarish" },
   { prefix: "/market/materiallar", href: "/admin/sotuvchilar", label: "Material sotuvchilarini boshqarish" },
+  { prefix: "/market/hamyon", href: "/admin/hamyon", label: "UstCoin hamyonini boshqarish" },
   { prefix: "/market/buyurtmalar", href: "/admin/materiallar/buyurtmalar", label: "Material buyurtmalarini boshqarish" },
   { prefix: "/market/sotuvchi/materiallar", href: "/admin/materiallar", label: "Materiallarni tekshirish" }, // «/market/sotuvchi» dan oldin: aniqroq yo'l birinchi mos keladi
   { prefix: "/market/sotuvchi", href: "/admin/sotuvchilar", label: "Material sotuvchilarini boshqarish" },
