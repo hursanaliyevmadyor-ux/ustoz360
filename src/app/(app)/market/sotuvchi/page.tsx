@@ -1,7 +1,8 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, ChevronRight, FileText, Plus, Send, Store } from "lucide-react";
+import { CheckCircle2, ChevronRight, FileText, Plus, Send, Store, Wallet } from "lucide-react";
+import type { Earnings } from "@/server/earningslogic";
 import { modules } from "@/lib/modules";
 import { api } from "@/lib/admin-client";
 import { PRODUCT_STATUS, shownPrice, type Limits, type SellerProduct } from "@/lib/market-products";
@@ -49,6 +50,7 @@ function Body({ d, reload }: { d: Data; reload: () => void }) {
           {a.status === "APPROVED" && <p className="flex items-center gap-1.5 text-sm text-success"><CheckCircle2 className="h-4 w-4" aria-hidden />Siz tasdiqlangan sotuvchisiz.</p>}
         </CardContent></Card>)}
       {a?.status === "APPROVED" && <MyProducts />}
+      {a?.status === "APPROVED" && <EarningsCard />}
       {editable && <ApplicationForm app={a} onDone={reload} />}
     </div>
   );
@@ -85,6 +87,38 @@ function MyProducts() {
           })}
         </ul>)}</QueryView>
       <p className="text-xs text-muted-foreground">Komissiya: {(q.data ? q.data.limits.commissionBps / 100 : 15).toLocaleString("uz-UZ")}%. Narxni administrator tasdiqlaydi; tasdiqlanmagan material sotuvga chiqmaydi.</p>
+    </CardContent></Card>
+  );
+}
+
+/** Hisoblangan daromad (faqat ko'rish). Pul hali to'lab berilmaydi: to'lov tartibi tasdiqlanmagan. */
+function EarningsCard() {
+  const q = useQuery<{ earnings: Earnings; truncated: boolean }>("/api/materials/seller/earnings");
+  return (
+    <Card><CardContent className="space-y-3">
+      <p className="flex items-center gap-2 text-lg font-extrabold"><Wallet className="h-5 w-5 text-[#7C3AED]" aria-hidden />Daromad</p>
+      <QueryView q={q}>{({ earnings: e, truncated }) => (
+        <>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl bg-muted p-3.5"><dt className="text-xs text-muted-foreground">Hisoblangan (sizga)</dt><dd className="mt-0.5 text-xl font-extrabold">{fmtUzs(e.confirmedUzs)}</dd><dd className="text-xs text-muted-foreground">{e.confirmedCount} ta to'langan savdo</dd></div>
+            <div className="rounded-xl bg-muted p-3.5"><dt className="text-xs text-muted-foreground">To'lov kutilmoqda</dt><dd className="mt-0.5 text-xl font-extrabold">{fmtUzs(e.pendingUzs)}</dd><dd className="text-xs text-muted-foreground">{e.pendingCount} ta buyurtma, kafolatsiz</dd></div>
+            <div className="rounded-xl bg-muted p-3.5"><dt className="text-xs text-muted-foreground">Qaytarilgan</dt><dd className="mt-0.5 text-xl font-extrabold">{fmtUzs(e.refundedUzs)}</dd><dd className="text-xs text-muted-foreground">{e.refundedCount} ta, daromaddan chiqarilgan</dd></div>
+          </dl>
+          {e.confirmedCount > 0 && <p className="text-sm text-muted-foreground">Umumiy savdo {fmtUzs(e.grossUzs)}, platforma komissiyasi {fmtUzs(e.platformUzs)}.{e.freeCount ? ` Bepul yuklab olish: ${e.freeCount} ta.` : ""}</p>}
+          {e.byProduct.length > 0 ? (
+            <div>
+              <p className="mb-1 text-sm font-semibold">Materiallar bo'yicha</p>
+              <ul className="divide-y divide-border text-sm">{e.byProduct.map((p) => <li key={p.productId} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 truncate">{p.title}</span><span className="shrink-0 text-muted-foreground">{p.sales} ta · <b className="text-foreground">{fmtUzs(p.sellerUzs)}</b></span></li>)}</ul>
+            </div>
+          ) : <p className="rounded-xl bg-muted px-3.5 py-3 text-sm text-muted-foreground">Hali to'langan savdo yo'q.</p>}
+          {e.recent.length > 0 && (
+            <div>
+              <p className="mb-1 text-sm font-semibold">So'nggi savdolar</p>
+              <ul className="divide-y divide-border text-sm">{e.recent.map((s, i) => <li key={`${s.productId}-${s.at}-${i}`} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0 truncate">{s.title}<span className="text-muted-foreground"> · {s.at.slice(0, 10)}</span></span><span className="shrink-0">{fmtUzs(s.sellerUzs)}</span></li>)}</ul>
+            </div>)}
+          {truncated && <p className="text-xs text-muted-foreground">Ro'yxat juda uzun: faqat so'nggi savdolar hisobga olindi.</p>}
+        </>)}</QueryView>
+      <p className="rounded-xl bg-amber/10 px-3.5 py-2.5 text-xs">Bu hisoblangan summa. Pulni sizga to'lab berish tartibi (qachon, qanday, qaytarish bilan bog'liq qoidalar) hali tasdiqlanmagan: tasdiqlangach shu yerda e'lon qilinadi.</p>
     </CardContent></Card>
   );
 }
