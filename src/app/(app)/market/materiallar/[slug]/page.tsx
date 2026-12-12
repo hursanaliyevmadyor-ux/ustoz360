@@ -10,6 +10,7 @@ import { useQuery } from "@/lib/use-query";
 import { CartLink, OrdersLink, useCart } from "@/components/market/cart";
 import { QueryView } from "@/components/layout/query-view";
 import { PageHeader } from "@/components/layout/page";
+import { PriceTag } from "@/components/market/cards";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -116,7 +117,7 @@ function Body({ d }: { d: Detail }) {
         <Card className="order-first lg:sticky lg:top-24 lg:order-none"><CardContent className="space-y-4">
           <div>
             <p className="text-sm text-muted-foreground">{p.priceIsProposal ? "Taklif qilingan narx" : "Narxi"}</p>
-            <p className="text-3xl font-extrabold">{p.priceUzs ? fmtUzs(p.priceUzs) : "Bepul"}</p>
+            <PriceTag uzs={p.priceUzs} className="text-3xl" />
           </div>
 
           {d.own ? (
@@ -165,7 +166,7 @@ function Body({ d }: { d: Detail }) {
                 <Badge variant="blue" className="w-fit">{r.format.toUpperCase()}</Badge>
                 <Link href={`/market/materiallar/${r.slug}`} className="mt-2 font-extrabold leading-snug after:absolute after:inset-0">{r.title}</Link>
                 <p className="mt-1 text-sm text-muted-foreground">{r.seller}{r.grade ? ` · ${r.grade}` : ""}</p>
-                <b className="mt-auto pt-3">{r.priceUzs ? fmtUzs(r.priceUzs) : "Bepul"}</b>
+                <PriceTag uzs={r.priceUzs} className="mt-auto pt-3" />
               </Card>))}
           </div>
         </section>)}

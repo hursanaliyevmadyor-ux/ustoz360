@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { FileText, Search, Store } from "lucide-react";
-import { fmtUzs } from "@/lib/plans";
+import { CoverTile, PriceTag, UcChip } from "@/components/market/cards";
 import { modules } from "@/lib/modules";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@/lib/use-query";
@@ -39,7 +39,7 @@ export default function Page() {
   return (
     <>
       <PageHeader module={modules[3]} title="Materiallar" description="Ustozlar tayyorlagan elektron o'quv materiallari"
-        actions={<><OrdersLink /><CartLink /><Button asChild variant="outline"><Link href="/market/sotuvchi"><Store className="h-4 w-4" />Sotuvchi kabineti</Link></Button></>} />
+        actions={<><UcChip /><OrdersLink /><CartLink /><Button asChild variant="outline"><Link href="/market/sotuvchi"><Store className="h-4 w-4" />Sotuvchi kabineti</Link></Button></>} />
 
       <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_160px_180px]">
         <div className="relative"><Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden /><Input className="pl-10" placeholder="Material qidirish" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Material qidirish" maxLength={100} /></div>
@@ -68,18 +68,18 @@ export default function Page() {
               <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{d.total} ta material</p>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {d.products.map((p) => (
-                  <Card key={p.id} className="relative flex flex-col overflow-hidden transition-shadow focus-within:ring-2 focus-within:ring-primary hover:shadow-md">
+                  <Card key={p.id} className="relative flex flex-col overflow-hidden transition-shadow focus-within:ring-2 focus-within:ring-primary hover:shadow-pop">
                     {p.hasCover
                       // eslint-disable-next-line @next/next/no-img-element -- yopiq API'dan keladigan rasm: next/image optimallashtiruvchisi kerak emas
                       ? <img src={`/api/materials/cover/${p.id}`} alt="" loading="lazy" className="h-36 w-full bg-muted object-cover" />
-                      : <div className="grid h-24 place-items-center bg-gradient-to-br from-[#7C3AED]/15 to-primary/10"><FileText className="h-8 w-8 text-[#7C3AED]" aria-hidden /></div>}
+                      : <CoverTile label={p.format} sub={p.pageCount ? `${p.pageCount} bet` : undefined} />}
                     <div className="flex flex-1 flex-col p-5">
-                      <div className="flex flex-wrap gap-1.5"><Badge variant="blue">{p.format.toUpperCase()}</Badge>{p.pageCount ? <Badge>{p.pageCount} bet</Badge> : null}</div>
+                      <div className="flex flex-wrap gap-1.5">{p.subject && <Badge>{p.subject}</Badge>}{p.grade && <Badge>{p.grade}</Badge>}</div>
                       {/* Sarlavha havolasi butun kartani bosiladigan qiladi (after:inset-0), klaviatura va ekran o'quvchi uchun bitta havola. */}
                       <Link href={`/market/materiallar/${p.slug}`} className="mt-2 font-extrabold leading-snug after:absolute after:inset-0 focus:outline-none">{p.title}</Link>
-                      <p className="mt-1 text-sm text-muted-foreground">{p.seller} · {p.category}{p.grade ? ` · ${p.grade}` : ""}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{p.seller} · {p.category}</p>
                       <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{p.description}</p>
-                      <div className="mt-auto pt-4"><b>{p.priceUzs ? fmtUzs(p.priceUzs) : "Bepul"}</b></div>
+                      <div className="mt-auto pt-4"><PriceTag uzs={p.priceUzs} /></div>
                     </div>
                   </Card>))}
               </div>

@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, Coins } from "lucide-react";
 import { PLAN_KEYS, PLANS, fmtUzs } from "@/lib/plans";
 import { api } from "@/lib/admin-client";
 import { useQuery } from "@/lib/use-query";
@@ -20,6 +21,34 @@ type P = { id: string; title: string; amount: number; reference: string; status:
 const ST: Record<string, { t: string; v: "success" | "amber" | "danger" | "neutral" | "blue" }> = {
   PENDING: { t: "Kutilmoqda", v: "amber" }, PAID: { t: "To'langan", v: "success" }, FAILED: { t: "Muvaffaqiyatsiz", v: "danger" }, CANCELED: { t: "Bekor qilingan", v: "neutral" }, REFUNDED: { t: "Qaytarilgan", v: "blue" }, REVIEW: { t: "Tekshiruvda", v: "amber" }, EXPIRED: { t: "Muddati tugadi", v: "neutral" },
 };
+
+type Wallet = { enabled: boolean; balance: number; services: { key: string; label: string; price: number | null }[] };
+
+/** UstCoin (UC): AI xizmatlari uchun hisob. Obuna tarifidan alohida: tarif doimiy imkoniyatlarni, UC esa har bir xizmat chaqiruvini to'laydi. */
+function UstCoinCard() {
+  const q = useQuery<Wallet>("/api/wallet");
+  return (
+    <Card className="mt-6"><CardHeader><CardTitle className="flex items-center gap-2"><Coins className="h-5 w-5 text-amber" aria-hidden />UstCoin (UC)</CardTitle></CardHeader>
+      <CardContent className="space-y-4">
+        <QueryView q={q} skeleton={<p className="text-sm text-muted-foreground">Yuklanmoqda...</p>}>{(d) => (
+          <>
+            <div className="grid gap-4 sm:grid-cols-[220px_1fr]">
+              <div className="rounded-xl bg-muted p-4"><p className="text-xs text-muted-foreground">Balans</p><p className="mt-0.5 text-3xl font-extrabold tabular-nums">{d.balance}<span className="ml-1 text-base font-bold text-muted-foreground">UC</span></p><p className="mt-1 text-xs text-muted-foreground">1 UC = 100 so'm</p></div>
+              <div>
+                <p className="mb-1 text-sm font-semibold">Xizmatlar narxi</p>
+                <ul className="divide-y divide-border text-sm">{d.services.map((s) => (
+                  <li key={s.key} className="flex items-center justify-between gap-3 py-2"><span>{s.label}</span>
+                    {d.enabled && s.price != null ? <b className="tabular-nums">{s.price} UC</b> : <span className="text-muted-foreground">hozircha bepul</span>}</li>))}</ul>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="max-w-xl text-xs text-muted-foreground">UC market (kurs va material) xaridiga ishlatilmaydi va boshqaga o'tkazilmaydi. Hozircha UC ni administrator qo'shadi.</p>
+              <Button asChild variant="outline" size="sm"><Link href="/market/hamyon">Hamyon va tarix</Link></Button>
+            </div>
+          </>)}</QueryView>
+      </CardContent></Card>
+  );
+}
 
 export default function Page() {
   const { me, pub } = useShell();
@@ -51,6 +80,7 @@ export default function Page() {
             </div>
           </Card>);
       })}</div>
+      {me && <UstCoinCard />}
       {me && (
         <Card className="mt-6"><CardHeader><CardTitle>To'lov tarixi</CardTitle></CardHeader><CardContent className="px-0">
           <QueryView q={hist} skeleton={<p className="px-5 text-sm text-muted-foreground">Yuklanmoqda...</p>}>{(d) => d.payments.length === 0
