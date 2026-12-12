@@ -156,3 +156,11 @@ Sotuvchi materialga ixtiyoriy muqova rasmi yuklaydi: `ProductFile` da `role = 'C
 - **Yuklash:** `POST .../seller/products/[id]/files` (`role=COVER`), olib tashlash `DELETE ...?role=COVER`; faqat DRAFT/CHANGES holatda, qolgan qoidalar (takror, sotuvchi umumiy hajmi, almashtirish) boshqa fayllar bilan bir xil.
 - **Ko'rsatish:** `GET /api/materials/cover/[id]` (kirgan foydalanuvchi, sahifani ko'ra oladigan material uchun; namuna bilan bir xil `pageAccess`), `nosniff`, `private, max-age=300`. Katalog kartasi, mahsulot sahifasi, o'xshash materiallar, sotuvchi sahifasi (ko'rinish). Rasm bo'lmasa avvalgi belgi.
 - **Sinalmagan:** haqiqiy Supabase Storage'ga rasm yuklash, haqiqiy rasm bilan brauzerda ko'rish (faqat tuzilma sinovi va tip tekshiruvi o'tgan), admin moderatsiya sahifasida rasmni ko'rish (fayl ro'yxatida «Muqova rasmi» yorlig'i bor, kichik rasm yo'q).
+
+
+## 16. Sotuvchi daromadi (5b ning ko'rish qismi; baza o'zgarishi KERAK EMAS)
+`/market/sotuvchi` sahifasida tasdiqlangan sotuvchi «Daromad» kartasini ko'radi (`GET /api/materials/seller/earnings`, `src/server/sellerearnings.ts`, toza hisob `earningslogic.ts`, 9 ta test).
+- **Manba:** faqat `MarketOrderItem` (narx, platforma va sotuvchi ulushi buyurtma paytida qotirilgan) va to'lov holati. Alohida daftar jadvali yo'q.
+- **Ko'rsatiladi:** hisoblangan (PAID, sotuvchi ulushi), to'lov kutilmoqda (PENDING/REVIEW, kafolatsiz), qaytarilgan (REFUNDED, daromaddan chiqarilgan), umumiy savdo va platforma komissiyasi, materiallar bo'yicha va so'nggi 20 savdo. Bepul yuklab olishlar faqat sanaladi. Xaridorning shaxsiy ma'lumoti chiqarilmaydi.
+- **Qilinmagan (ochiq qarorlar, 8-bo'lim):** payout so'rovi va to'lov, sotuvchi karta/JShShIR ma'lumoti, qaytarishdan keyingi hisob qoidasi, soliq. Sahifada «to'lov tartibi tasdiqlanmagan» deb yozilgan; bu qarorlarsiz pul chiqarish kodi yozilmaydi.
+- **UC hamyon (6-bosqich):** xizmat narxlari va UC muddati qarori yo'q, shuning uchun boshlanmagan.
