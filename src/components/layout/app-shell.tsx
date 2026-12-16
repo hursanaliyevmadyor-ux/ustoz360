@@ -17,6 +17,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { Avatar } from "@/components/avatar";
 import { Logo, Notifications, ThemeToggle, signOut } from "./shell-parts";
 import { ShellProvider, useShell } from "./shell-context";
+import { TeacherStart } from "./teacher-start";
 
 function NavLink({ href, icon: Icon, label, active }: { href: string; icon: React.ElementType; label: string; active: boolean }) {
   return (
@@ -240,12 +241,46 @@ function ProfileMenu() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const { pub, me } = useShell();
   const [more, setMore] = React.useState(false);
   const [search, setSearch] = React.useState(false);
   React.useEffect(() => {
     const h = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setSearch(true); } };
     window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h);
   }, []);
+  if (path === "/dashboard") {
+    return <div className="min-h-screen bg-card">
+      <a href="#main" className="sr-only focus:not-sr-only">Asosiy kontentga o‘tish</a>
+      <AdminBar />
+      <header className="border-b">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-3 sm:h-20 sm:px-7">
+          <Link href="/dashboard" className="flex items-center gap-2 text-lg font-black tracking-tight sm:text-2xl">
+            <img src="/desk/book.webp" alt="" className="w-9 mix-blend-multiply sm:w-14 dark:mix-blend-normal dark:rounded-lg" />
+            {pub?.siteName || "USTOZ 360"}
+          </Link>
+          <nav aria-label="Asosiy menyu" className="hidden h-full items-stretch gap-10 font-semibold lg:flex">
+            <Link href="/dashboard" aria-current="page" className="grid place-items-center border-b-[3px] border-primary">Bosh sahifa</Link>
+            <Link href="/xizmatlar" className="grid place-items-center hover:text-primary">Xizmatlar</Link>
+            {pub?.modules?.bilimxona !== false && <Link href="/bilimxona" className="grid place-items-center hover:text-primary">Bilimxona</Link>}
+          </nav>
+          <div className="flex items-center sm:gap-2"><ThemeToggle /><Notifications /><ProfileMenu /></div>
+        </div>
+      </header>
+      <main id="main" className="mx-auto max-w-[1200px] px-3 pb-28 pt-3 sm:px-7 sm:pt-5 lg:pb-12">
+        <TeacherStart onSearch={() => setSearch(true)} />
+        {children}
+      </main>
+      <nav aria-label="Mobil menyu" className="fixed inset-x-0 bottom-0 z-20 flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {[
+          {href:"/dashboard", label:"Bosh", icon:Home},
+          {href:"/xizmatlar", label:"Xizmatlar", icon:Grid2x2},
+          {href:me ? "/profil" : "/kirish", label:me ? "Profil" : "Kirish", icon:User},
+        ].map(({href,label,icon:Icon}) => <Link key={href} href={href} className={cn("flex flex-1 flex-col items-center gap-1 py-2 text-xs font-semibold", href===path && "text-primary")}><Icon size={22}/>{label}</Link>)}
+      </nav>
+      <SearchDialog open={search} setOpen={setSearch} />
+    </div>;
+  }
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-white">Asosiy kontentga o'tish</a>

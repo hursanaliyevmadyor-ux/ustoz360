@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { TeacherStart } from "@/components/layout/teacher-start";
 import { ArrowRight, CalendarClock, CircleAlert, Megaphone, Play, Target, Timer, TrendingUp } from "lucide-react";
 import { sessionHref } from "@/lib/practice-client";
 import { useQuery } from "@/lib/use-query";
@@ -39,7 +38,6 @@ function DashboardRank({ name }: { name: string }) {
 export function LiveDashboard({ d }: { d: DashboardData }) {
   return (
     <>
-      <TeacherStart />
       <LiveLessonCta />
 
       {d.announcements && d.announcements.length > 0 && (

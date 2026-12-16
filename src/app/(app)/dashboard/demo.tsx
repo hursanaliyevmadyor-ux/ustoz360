@@ -1,7 +1,6 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { TeacherStart } from "@/components/layout/teacher-start";
 import { ArrowRight, CalendarClock, CircleAlert, FileText, Target, Timer, Upload, Play, MessageSquare, BookOpen, TrendingUp } from "lucide-react";
 import { modules } from "@/lib/modules";
 import { todayTasks, topics, user } from "@/lib/demo";
@@ -19,7 +18,6 @@ export function DemoDashboard() {
   const toggle = (id: string) => setDone((d) => (d.includes(id) ? d.filter((x) => x !== id) : [...d, id]));
   return (
     <>
-      <TeacherStart />
       <LiveLessonCta />
 
       <section aria-label="Ko'rsatkichlar" className="grid grid-cols-2 gap-4 lg:grid-cols-4">

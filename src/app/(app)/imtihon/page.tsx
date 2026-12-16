@@ -24,6 +24,7 @@ export default function Page() {
   const exams=items?.filter(it=>it.questionCount>0&&(!track||it.directionLabel===track));
 
   React.useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("track") === "milliy") setTrack("Milliy sertifikat");
     fetch("/api/exam").then(async (r) => {
       if (r.status === 401) { setAnon(true); return; }
       const d = await r.json().catch(() => ({}));

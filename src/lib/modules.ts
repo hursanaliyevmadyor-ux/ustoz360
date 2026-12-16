@@ -95,6 +95,11 @@ export const findAny = (path: string) => allModules.find((m) => path === m.href 
 export const searchIndex: { label: string; href: string; group: string; keywords?: string }[] = [
   { label: "Bosh sahifa", href: "/dashboard", group: "Umumiy" },
   { label: "Barcha xizmatlar", href: "/xizmatlar", group: "Umumiy" },
+  { label: "QR test", href: "/sinf/tahlil?view=topshiriqlar", group: "Sinflarim", keywords:"skaner kartochka o‘tkazish" },
+  { label: "Sinflarim", href: "/sinf", group: "Sinf jurnali" },
+  { label: "Test yaratish", href: "/darsyor/test-generator", group: "Darsyor" },
+  { label: "Dars tayyorlash", href: "/darsyor/dars-ishlanmasi", group: "Darsyor" },
+  { label: "Milliy sertifikat", href: "/imtihon?track=milliy", group: "Imtihon" },
   { label: "Imtihon simulyatori", href: "/imtihon", group: "Umumiy" },
   { label: "Dars xonasi (onlayn dars)", href: "/dars", group: "Umumiy" },
   { label: "Seminarlar — seminar ochish", href: "/seminarlar", group: "Umumiy", keywords:"vebinar webinar video uchrashuv tadbir" },
